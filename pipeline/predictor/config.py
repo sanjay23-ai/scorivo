@@ -1,5 +1,10 @@
-"""Paths, leagues and season settings. Override the database with DATABASE_URL (e.g. Supabase Postgres)."""
+"""Paths, leagues and season settings.
+
+The football data lives in SQLite (data/predictor.db) unless DATABASE_URL says otherwise. The Neon project linked in
+the repo's .env.local holds the website's user accounts only; the pipeline never reads it.
+"""
 import os
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -8,7 +13,13 @@ PIPELINE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = PIPELINE_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 
-DATABASE_URL = os.environ.get("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'predictor.db').as_posix()}"
+
+def sqlalchemy_url(url: str) -> str:
+    """postgres:// and postgresql:// URLs (as Neon gives them) use the installed psycopg 3 driver."""
+    return re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
+
+
+DATABASE_URL = sqlalchemy_url(os.environ.get("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'predictor.db').as_posix()}")
 
 
 @dataclass(frozen=True)

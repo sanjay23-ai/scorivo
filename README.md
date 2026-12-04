@@ -1,8 +1,7 @@
 # Scorivo: AI football predictions and accumulators
 
 Every match in 22 European leagues, laid out by day like a live-score site, with our model's probabilities next to
-the bookmaker's, an acca builder, and an honest public track record. Built from the PRD in
-`AI Football Match Predictor — PRD & MVP Plan.docx`.
+the bookmaker's, an acca builder, and an honest public track record.
 
 ```
 pipeline/    Python: data ingest, checks, features, Dixon-Coles model, walk-forward backtest, scheduler, FastAPI

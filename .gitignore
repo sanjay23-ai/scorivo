@@ -13,3 +13,7 @@ web/next-env.d.ts
 # Env
 .env
 .env.*
+.neon
+
+# Private planning documents
+*.docx

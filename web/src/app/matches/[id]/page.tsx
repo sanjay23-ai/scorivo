@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Chip } from "@/components/Chip";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { MarketTable } from "@/components/MarketTable";
 import { OutcomeLegend, ProbabilityBar } from "@/components/ProbabilityBar";
 import { ScoreHeatmap } from "@/components/ScoreHeatmap";
@@ -10,6 +11,7 @@ import { Section } from "@/components/Section";
 import { FormChips } from "@/components/StatTile";
 import { api, ApiError, type MatchDetail, type TeamFeatures } from "@/lib/api";
 import { dayKey, kickoffDay, kickoffShort, kickoffTime, num, pct, shortDate, topPick } from "@/lib/format";
+import { matchState, STATE_LABEL, watched } from "@/lib/live";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -42,9 +44,12 @@ export default async function MatchPage({ params }: Props) {
   const m = await load((await params).id);
   const p = m.prediction;
   const mk = m.markets;
+  const { live, score, final } = matchState(m);
+  const other = live && live.state !== "live" && live.state !== "finished" ? STATE_LABEL[live.state] : null;
 
   return (
     <>
+      <LiveRefresh matches={watched([m])} />
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-x-5 text-sm text-text-tertiary">
           <li>
@@ -67,17 +72,25 @@ export default async function MatchPage({ params }: Props) {
           <span>{m.league.country} · {m.league.name}</span>
           <span aria-hidden>·</span>
           <span>{kickoffDay(m.kickoff)}, {kickoffTime(m.kickoff)} UK</span>
-          {m.status === "finished" && <Chip tone="strong">Full time</Chip>}
-          {m.status === "awaiting_result" && <Chip>Awaiting result</Chip>}
+          {final && <Chip tone="strong">Full time</Chip>}
+          {live?.state === "live" && <Chip tone="accent"><span className="sr-only">Live, </span>{live.detail || "Live"}</Chip>}
+          {other && <Chip>{other.long}</Chip>}
+          {m.status === "awaiting_result" && !live && <Chip>Awaiting result</Chip>}
         </div>
         <h1 className="grid grid-cols-[1fr_auto_1fr] items-center gap-8 text-2xl font-semibold md:text-4xl">
           <span className="break-words">{m.home.name}</span>
           <span className="tabular rounded-pill border border-border-strong px-9 py-3 text-xl">
-            {m.score ? `${m.score.home} – ${m.score.away}` : "v"}
+            {score ? `${score.home} – ${score.away}` : "v"}
           </span>
           <span className="break-words text-right">{m.away.name}</span>
         </h1>
         {m.score && <p className="tabular text-center text-sm text-text-tertiary">Half time {m.score.ht_home} – {m.score.ht_away}</p>}
+        {live?.score && (
+          <p className="text-center text-sm text-text-tertiary">
+            {live.state === "live" ? "Live score" : "Score"} from ESPN. The track record counts the result once
+            football-data.co.uk confirms it, usually within two days.
+          </p>
+        )}
         {p && <p className="max-w-prose text-xl">{headline(m)}</p>}
         {p && (
           <p className="text-sm text-text-tertiary">
@@ -111,7 +124,7 @@ export default async function MatchPage({ params }: Props) {
 
           <div className="grid gap-11 lg:grid-cols-[3fr_2fr]">
             <Section id="scores" title="Scoreline chances" intro="Every market on this page is summed from this grid, so the numbers always agree.">
-              <ScoreHeatmap grid={m.heatmap!} home={m.home.short} away={m.away.short} actual={m.score} />
+              <ScoreHeatmap grid={m.heatmap!} home={m.home.short} away={m.away.short} actual={final ? score : null} />
             </Section>
             <Section id="top" title="Most likely scores">
               <ol className="tabular flex flex-col">

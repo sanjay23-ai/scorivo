@@ -150,6 +150,7 @@ To run the pipeline right now, for example after changing the model: **Actions**
 | `published_db.error` mentions 401 or 403 | The token | It expired or lost access. Make a new one (step 3) and replace `GITHUB_TOKEN` on Render. |
 | Numbers stop changing | `published_db.updated_at` on `/health` and the Actions tab | If Actions stopped running, re-enable the workflow. |
 | Google says `redirect_uri_mismatch` | The redirect URI in your Google client | It must be exactly the Auth URL plus `/callback/google`. With Neon's shared credentials, make your own (step 6.2). |
+| No live scores, matches say "Pending" | `live_scores.error` on `/health` | ESPN's feed is undocumented and may have changed or blocked the server. Predictions are unaffected; results arrive from football-data.co.uk within a day or two. `LIVE_SCORES=off` on Render stops the attempts. |
 | Sign-in returns an "untrusted origin" error | Neon's **Auth**, **Domains** | Add the address the site is on (step 6.5). |
 
 ## Other hosts

@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { AccaTeaser } from "@/components/AccaCard";
 import { DateStrip } from "@/components/DateStrip";
 import { LeagueFilter } from "@/components/LeagueFilter";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { LeagueBlock } from "@/components/MatchRow";
 import { OutcomeLegend } from "@/components/ProbabilityBar";
 import { api, ApiError, type AccaView, type DayView } from "@/lib/api";
 import { dayMonth, longDate, weekdayShort } from "@/lib/format";
+import { watched } from "@/lib/live";
 
 type Props = { searchParams: Promise<{ date?: string; league?: string }> };
 
@@ -45,6 +47,7 @@ export default async function MatchesPage({ searchParams }: Props) {
 
   return (
     <>
+      <LiveRefresh matches={watched(view.leagues.flatMap((l) => l.matches))} />
       <header className="flex flex-col gap-5">
         <h1 className="text-4xl font-semibold">
           {view.date === view.today ? "Today" : longDate(view.date)}

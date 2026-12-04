@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 
 import { signOut } from "@/lib/auth/actions";
 import { auth } from "@/lib/auth/server";
@@ -8,6 +9,7 @@ const PILL = "motion-colors inline-flex min-h-[44px] items-center whitespace-now
 /** Header account control: "Sign in", or the signed-in user with "Sign out". Reads cookies: render inside Suspense. */
 export async function AccountMenu() {
   if (!auth) return null;
+  await connection(); // per request: never ask Neon for a session while prerendering
   const { data: session } = await auth.getSession();
   const user = session?.user;
   if (!user) {

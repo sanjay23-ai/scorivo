@@ -23,6 +23,10 @@ export type Prediction = {
   most_likely_score: ScoreProb;
 };
 
+/** From ESPN, until football-data.co.uk publishes the result. Display only: never used to score the model. */
+export type LiveState = "live" | "finished" | "postponed" | "abandoned" | "cancelled" | "suspended" | "delayed";
+export type Live = { state: LiveState; detail: string; score: { home: number; away: number } | null };
+
 export type Market = { is_closing: boolean; p_home?: number; p_draw?: number; p_away?: number; p_over25?: number };
 
 export type MatchCard = {
@@ -38,6 +42,7 @@ export type MatchCard = {
   prediction: Prediction | null;
   market: Market | null;
   disagreement: { selection: "home" | "draw" | "away"; points: number } | null;
+  live: Live | null;
 };
 
 export type DayView = {
@@ -254,11 +259,11 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
+async function get<T>(path: string, revalidate = 120): Promise<T> {
   await connection(); // render per request (cached briefly below), never at build time
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { next: { revalidate: 120 } });
+    res = await fetch(`${API_URL}${path}`, { next: { revalidate } });
   } catch {
     throw new ApiError(503, "The prediction service is not reachable. Start it with: uvicorn api.main:app");
   }
@@ -278,10 +283,11 @@ const qs = (params: Record<string, string | number | boolean | undefined | null>
 };
 
 export const api = {
-  day: (date?: string, league?: string) => get<DayView>(`/matches${qs({ date, league })}`),
+  // Live scores: the day view and match pages are at most 15 s behind the API, which checks ESPN every minute.
+  day: (date?: string, league?: string) => get<DayView>(`/matches${qs({ date, league })}`, 15),
   leagues: () => get<LeagueSummary[]>("/leagues"),
   league: (code: string, gameweek?: number) => get<LeagueDetail>(`/leagues/${encodeURIComponent(code)}${qs({ gameweek })}`),
-  match: (id: string) => get<MatchDetail>(`/matches/${encodeURIComponent(id)}`),
+  match: (id: string) => get<MatchDetail>(`/matches/${encodeURIComponent(id)}`, 15),
   trackRecord: (market: string, league?: string) => get<TrackRecord>(`/track-record${qs({ market, league, limit: 30 })}`),
   acca: (q: AccaQuery) => get<AccaView>(`/acca${qs(q)}`),
   model: () => get<ModelCard>("/model"),

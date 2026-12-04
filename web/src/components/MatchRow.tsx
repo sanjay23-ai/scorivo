@@ -5,6 +5,7 @@ import { HitMark } from "@/components/HitMark";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
 import type { MatchCard } from "@/lib/api";
 import { kickoffTime, pct, topPick } from "@/lib/format";
+import { matchState, STATE_LABEL } from "@/lib/live";
 
 const RESULT_KEY = { H: "home", D: "draw", A: "away" } as const;
 const CELLS = [
@@ -16,20 +17,38 @@ const CELLS = [
 /**
  * One match in a list, SofaScore-style: time, teams, score, then the model's 1 / X / 2.
  * The model's top pick is the cream cell; the market's price sits under each number when there is one.
+ * Until the verified result arrives, the live score, the final score or "Postponed" come from ESPN.
  */
 export function MatchRow({ m }: { m: MatchCard }) {
   const p = m.prediction;
   const pick = p ? topPick(p) : null;
-  const finished = m.status === "finished" && m.score != null;
-  const winner = finished ? m.result : null;
-  const hit = finished && pick != null && m.result != null && RESULT_KEY[m.result] === pick;
+  const { live, score, final, result } = matchState(m);
+  const winner = final ? result : null;
+  const hit = final && pick != null && result != null && RESULT_KEY[result] === pick;
+  const playing = live?.state === "live";
+  const other = live && live.state !== "live" && live.state !== "finished" ? STATE_LABEL[live.state] : null;
 
   return (
     <Link href={`/matches/${m.id}`}
           className="motion-colors grid grid-cols-[52px_1fr_auto] items-center gap-x-8 gap-y-5 px-9 py-7 hover:bg-surface-hover active:bg-surface-card md:grid-cols-[60px_1fr_auto_244px]">
       <span className="tabular flex flex-col text-xs text-text-tertiary">
-        {finished ? (
+        {final ? (
           <><span className="font-semibold text-text-primary">FT</span><span>{kickoffTime(m.kickoff)}</span></>
+        ) : playing ? (
+          <>
+            <span className="flex items-center gap-2 font-semibold text-text-primary">
+              <span aria-hidden className="inline-block size-4 rounded-pill bg-surface-raised motion-safe:animate-pulse" />
+              <span className="sr-only">Live, </span>{live.detail || "Live"}
+            </span>
+            <span>{kickoffTime(m.kickoff)}</span>
+          </>
+        ) : other ? (
+          <>
+            <abbr title={other.long} className="font-semibold text-text-primary no-underline">
+              <span aria-hidden>{other.short}</span><span className="sr-only">{other.long}</span>
+            </abbr>
+            <span>{kickoffTime(m.kickoff)}</span>
+          </>
         ) : (
           <>
             <span className="text-sm text-text-primary">{kickoffTime(m.kickoff)}</span>
@@ -48,8 +67,9 @@ export function MatchRow({ m }: { m: MatchCard }) {
         </span>
       </span>
 
-      <span className="tabular flex flex-col items-end font-semibold" aria-label={finished ? `Score ${m.score!.home}–${m.score!.away}` : undefined}>
-        {finished ? (<><span aria-hidden>{m.score!.home}</span><span aria-hidden>{m.score!.away}</span></>) : null}
+      <span className={`tabular flex flex-col items-end font-semibold ${final || playing ? "" : "text-text-tertiary"}`}
+            aria-label={score ? `${playing ? "Live score" : "Score"} ${score.home}–${score.away}` : undefined}>
+        {score ? (<><span aria-hidden>{score.home}</span><span aria-hidden>{score.away}</span></>) : null}
       </span>
 
       <span className="col-span-3 flex items-center gap-5 md:col-span-1">
@@ -85,7 +105,7 @@ export function MatchRow({ m }: { m: MatchCard }) {
         ) : (
           <span className="flex-1 text-xs text-text-tertiary">No prediction published before kick-off</span>
         )}
-        {finished && p && (
+        {final && p && (
           <span className="flex w-[20px] justify-center">
             <HitMark hit={hit} />
             <span className="sr-only">{hit ? "Model's pick was right" : "Model's pick was wrong"}</span>

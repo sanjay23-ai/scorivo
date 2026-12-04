@@ -37,7 +37,7 @@ Optional:
 python -m predictor refresh     # run a refresh by hand (the scheduler and the CLI never overlap: a job lock stops it)
 python -m predictor retrain     # re-run the backtest by hand
 python -m predictor auto        # refresh, then retrain if none in the last 7 days (what GitHub Actions runs)
-python -m pytest                # 29 tests incl. leakage checks, name mapping, the job lock and the acca optimiser
+python -m pytest                # 35 tests incl. leakage checks, name mapping, the job lock and the acca optimiser
 SCHEDULER=off uvicorn api.main:app # serve only
 PREDICTOR_LEAGUES=E0,SP1 …         # limit to some leagues
 ```
@@ -65,7 +65,7 @@ cached.
 
 | Page | What it shows |
 |---|---|
-| `/` | Matches by day (UK time): a date strip with match counts, a league filter, then every league's matches with the model's 1 / X / 2, the bookmaker's implied chance underneath, the score and ✓/✕ once played |
+| `/` | Matches by day (UK time): a date strip with match counts, a league filter, then every league's matches with the model's 1 / X / 2, the bookmaker's implied chance underneath, the live score and minute, Postponed / Abandoned labels, the score and ✓/✕ once played. Refreshes itself every minute while a match is live |
 | `/acca` | Acca builder: the day's accumulator at your target odds (or the surest legs), every leg's chance and price, and the same settings backtested on every day since 2023 |
 | `/leagues` | All 22 leagues by country, with next kick-off and backtest log loss |
 | `/leagues/{code}` | Gameweek navigator (or upcoming / recent where there is no schedule), league table, backtest summary |
@@ -136,24 +136,30 @@ of the bookmaker. That is the job of the Week 3–4 ensemble.
 | football-data.co.uk season CSVs, 22 leagues | Results, half-time scores, shots on target, xG (2026/27), average opening and closing odds |
 | football-data.co.uk `fixtures.csv` | The next few days' matches and odds, for every league |
 | fixturedownload.com | Full season schedule, gameweeks and UTC kick-offs for 11 leagues (names mapped automatically and checked against played results) |
+| ESPN public scoreboard (undocumented) | Display only: live scores and minute, the final score on the night, Postponed / Abandoned / Cancelled. Matched to our fixtures by league, day and team names (two weeks checked: 420 of 429 matched, no score different). Never used for the model, the track record or accas, which wait for football-data's result |
 
 Leagues without a fixturedownload feed (Belgium, Greece, the second tiers, English League One/Two/National League and
 Scottish lower leagues) show matches once football-data lists them, usually a few days ahead. Raw files are cached in
 `pipeline/data/raw`. **Understat serves a block page to scripts**, so xG history is not loaded; features fall back to
 shots on target, plus football-data's own xG for 2026/27.
 
+**ESPN's feed is undocumented** and ESPN hasn't given permission to use it, so it may change or block requests
+without warning. The API asks it only for matches without a verified result, at most once a minute for today and
+every 30 minutes for other days. If it fails, matches show "Pending" as before and `/health` reports the error under
+`live_scores`. `LIVE_SCORES=off` turns it off.
+
 ## API
 
 | Endpoint | Returns |
 |---|---|
-| `GET /matches?date=&league=` | One UK day: every league's matches with predictions, market and results, plus match counts for ±7 days |
+| `GET /matches?date=&league=` | One UK day: every league's matches with predictions, market, results and `live` (ESPN state until the result is verified), plus match counts for ±7 days |
 | `GET /acca?date=&days=&mode=&target=&legs=&min_p=&markets=&priced_only=&league=&backtest=` | The acca for a day (or up to 3), every leg with chance and price, and the backtest of the same settings |
 | `GET /leagues` | Leagues with next kick-off, matches in the next 7 days and backtest log loss |
 | `GET /leagues/{code}?gameweek=` | A league's round (or upcoming and recent matches), table and backtest |
 | `GET /matches/{id}` | Full prediction: all markets, heatmap, top scores, half split, as-of-kick-off features |
 | `GET /track-record?market=&league=` | Model v bookmaker metrics, calibration buckets, rolling log loss, latest results |
 | `GET /model` | Production model card with per-league and per-season metrics |
-| `GET /health` | Last pipeline runs, scheduler or published-database state, data freshness |
+| `GET /health` | Last pipeline runs, scheduler or published-database state, data freshness, live-score feed state |
 
 ## Status against the 6-week plan
 

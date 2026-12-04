@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import and_, desc, func, select
 
-from api import published_db
+from api import live as live_scores, published_db
 from predictor import acca, backtest, config, db, markets, views
 from predictor.features import FEATURE_VERSION
 from predictor.scheduler import Scheduler
@@ -115,7 +115,7 @@ def _result(m) -> str | None:
     return "H" if m["ft_home"] > m["ft_away"] else "D" if m["ft_home"] == m["ft_away"] else "A"
 
 
-def _card(m, teams, pred, market) -> dict:
+def _card(m, teams, pred, market, live=None) -> dict:
     card = {
         "id": m["match_id"], "league": _league_meta(m["league"]), "kickoff": _iso(m["kickoff"]),
         "gameweek": m["gameweek"], "status": _status(m),
@@ -123,6 +123,7 @@ def _card(m, teams, pred, market) -> dict:
         "score": ({"home": m["ft_home"], "away": m["ft_away"], "ht_home": m["ht_home"], "ht_away": m["ht_away"]}
                   if m["status"] == "finished" else None),
         "result": _result(m), "prediction": None, "market": market, "disagreement": None,
+        "live": live,  # ESPN: live score or postponed/abandoned, until football-data has the result
     }
     if pred:
         mk = pred["markets_json"]
@@ -143,7 +144,8 @@ def _card(m, teams, pred, market) -> dict:
 def _cards(conn, rows) -> list[dict]:
     ids = [r["match_id"] for r in rows]
     teams, preds, mkts = _teams(conn), _pick_predictions(conn, ids), _market_probs(conn, ids)
-    return [_card(r, teams, preds.get(r["match_id"]), mkts.get(r["match_id"])) for r in rows]
+    live = live_scores.lookup(rows, teams)
+    return [_card(r, teams, preds.get(r["match_id"]), mkts.get(r["match_id"]), live.get(r["match_id"])) for r in rows]
 
 
 def _league_order(code: str) -> int:
@@ -290,7 +292,7 @@ def match_detail(match_id: str):
         market = _market_probs(conn, [match_id]).get(match_id)
         feats = conn.execute(select(db.features.c.feature_json).where(
             (db.features.c.match_id == match_id) & (db.features.c.feature_version == FEATURE_VERSION))).scalar()
-    out = _card(m, teams, pred, market)
+    out = _card(m, teams, pred, market, live_scores.lookup([m], teams).get(match_id))
     out["features"] = feats
     if pred:
         mk = pred["markets_json"]
@@ -455,4 +457,5 @@ def health():
                           "refresh_every_hours": config.REFRESH_EVERY_HOURS,
                           "retrain_every_days": config.RETRAIN_EVERY_DAYS},
             "published_db": {"repo": published_db.REPO, "updated_at": published.updated_at,
-                             "checked_at": published.checked_at, "error": published.error} if published else None}
+                             "checked_at": published.checked_at, "error": published.error} if published else None,
+            "live_scores": live_scores.health()}

@@ -54,6 +54,9 @@ export default async function AboutPage() {
           <li>A prediction is fixed once its match kicks off. Matches with no prediction before kick-off stay blank; we never
             fill one in afterwards.</li>
           <li>If a run fails, the site keeps showing the last good predictions and retries 30 minutes later.</li>
+          <li>Live scores, full-time scores on the night and postponed or abandoned matches come from ESPN, checked every
+            minute while matches are on. They are for display: the track record and accas only count a result once
+            football-data.co.uk publishes it, usually within two days.</li>
         </ul>
       </Section>
 

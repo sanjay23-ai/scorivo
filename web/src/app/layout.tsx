@@ -55,8 +55,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               .
             </p>
             <p>
-              Data: football-data.co.uk, fixturedownload.com. Market figures are implied probabilities. Scorivo doesn&apos;t
-              take bets and isn&apos;t paid by bookmakers.
+              Data: football-data.co.uk, fixturedownload.com; live scores from ESPN. Market figures are implied
+              probabilities. Scorivo doesn&apos;t take bets and isn&apos;t paid by bookmakers.
             </p>
           </div>
         </footer>

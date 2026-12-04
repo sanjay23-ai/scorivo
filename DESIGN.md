@@ -110,6 +110,14 @@ Every interactive component must define all seven states. "n/a" is only allowed 
 
 - Anatomy: time column (kick-off · "FT" over kick-off · kick-off over "Pending"), home and away names stacked, score
   column (finished only), then three 1 / X / 2 cells with a decorative hairline bar under them, then ✓/✕ when finished.
+- Live states (ESPN, until the verified result arrives): live shows the minute or "HT" over kick-off with a small
+  `surface.raised` dot (pulses only under `motion-safe`) and the score in `text.primary`; screen readers hear "Live, 67'"
+  and "Live score 2–1". "Postp." / "Aband." / "Canc." / "Susp." / "Delayed" sit over kick-off as `<abbr>` with the
+  full word for screen readers; a score at abandonment or suspension is `text.tertiary`. Full time from ESPN looks
+  like any finished match, ✓/✕ included. The match page uses chips: `accent` for live, default for the other states,
+  plus a line saying the score is from ESPN and when the track record counts it.
+- Pages with matches in play or kicking off within 10 minutes refresh themselves every minute while the tab is
+  visible; nothing moves otherwise.
 - The model's most likely outcome is the `surface.strong` cell. It must never use `surface.raised`, because orange is
   also the home-win data colour.
 - Each cell shows the model % and, when a price exists, "mkt N%" underneath. Screen readers hear "Home win 47%, market 44%".

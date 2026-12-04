@@ -1,0 +1,16 @@
+# Render Blueprint for Scorivo's API (DEPLOY.md step 4). Render reads it when you choose New, Blueprint.
+# No GitHub token needed for a public repository: the API falls back to the release's public download link.
+# For a private one, add GITHUB_TOKEN under the service's Environment after it's created.
+services:
+  - type: web
+    name: scorivo-api
+    runtime: docker
+    plan: free
+    region: frankfurt # near the website (Vercel, London) and the accounts database (Neon, London)
+    rootDir: pipeline # its Dockerfile; changes elsewhere don't redeploy the API
+    healthCheckPath: /health
+    envVars:
+      - key: SCHEDULER
+        value: "off"
+      - key: DB_RELEASE_REPO
+        value: sanjay23-ai/scorivo

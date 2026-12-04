@@ -2,7 +2,8 @@
 
 Set DB_RELEASE_REPO=owner/repo to turn it on, and GITHUB_TOKEN (read-only) for a private repository or to avoid
 GitHub's 60-requests-an-hour limit on shared server addresses. The API downloads the file before it starts serving
-and checks for a newer one every 10 minutes; a failed check keeps the copy it has.
+and checks for a newer one every 10 minutes; a failed check keeps the copy it has. With no copy yet, a public
+repository's file comes from its download link instead.
 """
 import logging
 import os
@@ -47,24 +48,39 @@ class PublishedDB(threading.Thread):
             self.checked_at, self.error = config.now_utc().isoformat(timespec="seconds"), None
             if asset is None or asset["updated_at"] == self.updated_at:
                 return
-            path = config.DATA_DIR / f"published-{asset['id']}.db"
-            config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-            part = path.with_suffix(".part")
-            with requests.get(asset["url"], headers=_headers("application/octet-stream"), stream=True, timeout=600) as d:
-                d.raise_for_status()
-                with open(part, "wb") as f:
-                    for chunk in d.iter_content(1 << 20):
-                        f.write(chunk)
-            part.replace(path)
-            self.on_new(path)
+            self._fetch(asset["url"], _headers("application/octet-stream"), f"published-{asset['id']}.db")
             self.updated_at = asset["updated_at"]
-            for old in config.DATA_DIR.glob("published-*.db"):  # the previous copy
-                if old != path:
-                    _remove(old)
             log.info("serving the database published at %s", self.updated_at)
         except Exception as exc:  # keep serving the copy we have
             self.error = f"{type(exc).__name__}: {exc}"[:300]
             log.warning("published database check failed: %s", self.error)
+            if self.updated_at is None:
+                self._fetch_public()
+
+    def _fetch_public(self) -> None:
+        """Nothing to serve yet and GitHub's API said no (without a token, servers sharing an address share its hourly
+        limit): take the file from the release's public download link. The next good check replaces it."""
+        try:
+            self._fetch(f"https://github.com/{REPO}/releases/download/{TAG}/{ASSET}", {}, "published-public.db")
+            self.updated_at = "unknown (public link)"
+            log.info("serving the database from the release's public link")
+        except Exception as exc:
+            log.warning("public download failed too: %s", f"{type(exc).__name__}: {exc}"[:300])
+
+    def _fetch(self, url: str, headers: dict, name: str) -> None:
+        path = config.DATA_DIR / name
+        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        part = path.with_suffix(".part")
+        with requests.get(url, headers=headers, stream=True, timeout=600) as d:
+            d.raise_for_status()
+            with open(part, "wb") as f:
+                for chunk in d.iter_content(1 << 20):
+                    f.write(chunk)
+        part.replace(path)
+        self.on_new(path)
+        for old in config.DATA_DIR.glob("published-*.db"):  # the previous copy
+            if old != path:
+                _remove(old)
 
     def run(self) -> None:
         while not self.stop_event.wait(CHECK_EVERY_SECONDS):

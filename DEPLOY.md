@@ -32,10 +32,11 @@ pipeline run. Sign-in is optional: without step 6 the site works the same, just 
 
 From now on it runs by itself at 00:17, 06:17, 12:17 and 18:17 UTC.
 
-## 3. Make a read-only token for the API
+## 3. Make a read-only token for the API (private repository only)
 
-The API uses it to download the database. It's required if the repository is private, and recommended if it's
-public, because servers on Render share addresses and GitHub limits anonymous requests.
+The API uses it to download the database. A public repository doesn't need one: when GitHub's API turns the API
+away (Render's servers share addresses, and so share GitHub's hourly limit), it takes the file from the release's
+public download link instead.
 
 1. GitHub, your picture, **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**,
    **Generate new token**.
@@ -47,28 +48,13 @@ public, because servers on Render share addresses and GitHub limits anonymous re
 ## 4. Start the API on Render
 
 1. Sign up at render.com with your GitHub account.
-2. **New**, **Web Service**, then pick the `scorivo` repository.
-3. Fill in:
-
-   | Setting | Value |
-   |---|---|
-   | Name | `scorivo-api` |
-   | Language | Docker |
-   | Branch | `main` |
-   | Root Directory | `pipeline` |
-   | Instance Type | Free |
-
-4. **Environment Variables**:
-
-   | Key | Value |
-   |---|---|
-   | `SCHEDULER` | `off` |
-   | `DB_RELEASE_REPO` | `YOUR-NAME/scorivo` |
-   | `GITHUB_TOKEN` | the token from step 3 |
-
-5. Under **Advanced**, set **Health Check Path** to `/health`.
-6. **Deploy Web Service**. The first build takes about 5 minutes.
-7. Open `https://scorivo-api.onrender.com/health` (Render shows your exact address). You should see `"status": "ok"`
+2. **New**, **Blueprint**, then connect the `scorivo` repository. Render reads `render.yaml`: a free Docker web
+   service called `scorivo-api` in Frankfurt, built from `pipeline/`, with `SCHEDULER=off`, `DB_RELEASE_REPO` and the
+   `/health` check. If you forked the repository, change `DB_RELEASE_REPO` in `render.yaml` to `YOUR-NAME/scorivo`
+   first.
+3. **Deploy Blueprint**. The first build takes about 5 minutes.
+4. Private repository: the service's **Environment**, add `GITHUB_TOKEN` = the token from step 3, **Save**.
+5. Open `https://scorivo-api.onrender.com/health` (Render shows your exact address). You should see `"status": "ok"`
    and, under `published_db`, an `updated_at` time.
 
 ## 5. Put the website on Vercel
@@ -79,6 +65,7 @@ public, because servers on Render share addresses and GitHub limits anonymous re
 4. **Environment Variables**: `API_URL` = your Render address, for example `https://scorivo-api.onrender.com`
    (no slash at the end).
 5. **Deploy**. About 2 minutes later your site is live at an address like `https://scorivo.vercel.app`.
+   `web/vercel.json` runs its server in London, next to Neon; change `regions` if your database is elsewhere.
 
 Check it: the home page shows today's matches, and **Model card** shows when the data was last refreshed.
 
@@ -169,7 +156,7 @@ To run the pipeline right now, for example after changing the model: **Actions**
 |---|---|---|
 | A red cross in Actions | The run's log. GitHub also emails you. | Usually a data source was down; the next run retries. The site keeps the last good data. |
 | The site shows an error | `https://…onrender.com/health` | If it doesn't answer, the API may be waking up (wait a minute) or the deploy failed (Render's **Logs**). |
-| `published_db.error` mentions 401 or 403 | The token | It expired or lost access. Make a new one (step 3) and replace `GITHUB_TOKEN` on Render. |
+| `published_db.error` mentions 401 or 403 | The token, if you set one | It expired or lost access. Make a new one (step 3) and replace `GITHUB_TOKEN` on Render. Without a token, a 403 is GitHub's hourly limit on a shared address: the site keeps its copy and the next check usually works. |
 | Numbers stop changing | `published_db.updated_at` on `/health` and the Actions tab | If Actions stopped running, re-enable the workflow. |
 | Google says `redirect_uri_mismatch` | The redirect URI in your Google client | It must be exactly the Auth URL plus `/callback/google`. With Neon's shared credentials, make your own (step 6.2). |
 | No live scores, matches say "Pending" | `live_scores.error` on `/health` | ESPN's feed is undocumented and may have changed or blocked the server. Predictions are unaffected; results arrive from football-data.co.uk within a day or two. `LIVE_SCORES=off` on Render stops the attempts. |
@@ -180,5 +167,5 @@ To run the pipeline right now, for example after changing the model: **Actions**
 ## Other hosts
 
 The API is a plain Docker image (`pipeline/Dockerfile`). Any host that runs Docker works with the same three
-environment variables. To use a Postgres database instead of the published file, set `DATABASE_URL` (see README);
+environment variables (`SCHEDULER`, `DB_RELEASE_REPO`, and `GITHUB_TOKEN` if private). To use a Postgres database instead of the published file, set `DATABASE_URL` (see README);
 it works, but free Postgres plans limit data transfer to about 5 GB a month, which this site would run into.

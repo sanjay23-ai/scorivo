@@ -269,8 +269,11 @@ async function get<T>(path: string, revalidate = 120): Promise<T> {
   }
   if (res.status === 422) throw new ApiError(404, "Not found"); // a malformed date, league or gameweek in the URL
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
+    const body = await res.json().catch(() => null);
+    const detail = typeof body?.detail === "string" ? body.detail : null;
+    // Our API's 404s carry JSON. A bare one comes from the host (no API at that address): unreachable, not "no such match".
+    if (res.status === 404 && !detail) throw new ApiError(503, "The prediction service is not reachable at API_URL.");
+    throw new ApiError(res.status, detail ?? `Request failed (${res.status})`);
   }
   return res.json() as Promise<T>;
 }

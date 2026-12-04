@@ -1,11 +1,15 @@
-pandas>=2.2
-numpy>=2.0
-scipy>=1.13
-SQLAlchemy>=2.0
-psycopg[binary]>=3.2  # only needed for Postgres (Supabase/Neon)
-requests>=2.32
-tzdata>=2024.1
-fastapi>=0.115
-uvicorn>=0.30
-httpx>=0.27            # FastAPI test client
-pytest>=8
+# Exact versions, as tested: an unpinned install on 2026-12-04 pulled FastAPI 0.165, whose built-in telemetry failed
+# every request (TypeError in get_logger), so Render's health check never passed. Upgrade on purpose, then test.
+pandas==2.2.3
+numpy==2.2.1
+scipy==1.16.3
+SQLAlchemy==2.0.36
+psycopg[binary]==3.3.9  # only needed for Postgres (Supabase/Neon)
+requests==2.32.5
+tzdata>=2025.2          # time-zone rules: newer is better
+fastapi==0.115.6
+starlette==0.41.3
+pydantic==2.10.4
+uvicorn==0.34.0
+httpx==0.28.1           # FastAPI test client
+pytest==9.0.3

@@ -7,9 +7,10 @@ Three free services, no credit card:
 | Pipeline | GitHub Actions | Every 6 hours: new results, fixtures and prices, predictions for every upcoming match, the track record and acca backtests. Once a week: the full backtest. Saves the database as a file on a GitHub release. |
 | API | Render (free web service) | Downloads that database file, checks for a newer one every 10 minutes, answers the website. |
 | Website | Vercel (Hobby) | The pages. Asks the API for fresh numbers at most every 2 minutes. |
+| Accounts (optional) | Neon (free) | Google sign-in. Stores users and their sessions, nothing else. |
 
 You don't run anything on your own computer after setup. It takes about 45 minutes, most of it waiting for the first
-pipeline run.
+pipeline run. Sign-in is optional: without step 6 the site works the same, just without a **Sign in** button.
 
 ## 1. Put the code on GitHub
 
@@ -81,6 +82,42 @@ public, because servers on Render share addresses and GitHub limits anonymous re
 
 Check it: the home page shows today's matches, and **Model card** shows when the data was last refreshed.
 
+## 6. Turn on Google sign-in (optional)
+
+Viewing never needs an account. Signing in with Google creates one on first use.
+
+1. **Neon Auth.** In the Neon Console, open your project, then **Auth**, and enable it if it isn't already. Copy the
+   **Auth URL** (it ends in `/neondb/auth`).
+2. **Google credentials.** Neon's shared Google credentials are for testing, and Google rejects them for this
+   project, so make your own:
+   1. At console.cloud.google.com, create a project called `Scorivo`.
+   2. **Google Auth Platform**, **Get started**: app name `Scorivo`, your support email, audience **External**.
+   3. **Clients**, **Create client**, type **Web application**, name `Scorivo`.
+   4. **Authorized redirect URIs**: the Auth URL from step 1 followed by `/callback/google`.
+   5. **Create**, and keep the window open: you need the client ID and secret next.
+   6. **Audience**, **Publish app**, so anyone with a Google account can sign in, not only test users.
+3. **Give them to Neon.** Neon Console, **Auth**, **OAuth providers**, **Google**: paste the client ID and secret.
+   Or in a terminal, typing the values yourself:
+
+   ```bash
+   neon neon-auth oauth-provider update --provider-id google --oauth-client-id YOUR-ID --oauth-client-secret YOUR-SECRET
+   ```
+
+4. **Vercel.** The project's **Settings**, **Environment Variables**, add:
+
+   | Key | Value |
+   |---|---|
+   | `NEON_AUTH_BASE_URL` | the Auth URL from step 1 |
+   | `NEON_AUTH_COOKIE_SECRET` | a new random secret: run `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+
+   Then **Deployments**, the latest one, **Redeploy**.
+5. **Trust your address.** Neon only sends people back to addresses it knows. Neon Console, **Auth**, **Domains**, add
+   your Vercel address, for example `https://scorivo.vercel.app`. Or:
+   `neon neon-auth domain add https://scorivo.vercel.app`
+
+Check it: the header shows **Sign in**; **Continue with Google** returns you to the home page with your name in the
+header.
+
 ## How it stays up to date
 
 - Every 6 hours GitHub runs the pipeline and uploads the new database.
@@ -102,6 +139,7 @@ To run the pipeline right now, for example after changing the model: **Actions**
   predictions, no personal data.
 - **Private repository:** 2,000 free Actions minutes a month. Scorivo uses about 500.
 - **Vercel's Hobby plan** is for personal, non-commercial sites. Ads or paid features need its Pro plan.
+- **Neon's free plan** covers sign-in comfortably: each account and session takes a few kilobytes.
 
 ## When something breaks
 
@@ -111,6 +149,8 @@ To run the pipeline right now, for example after changing the model: **Actions**
 | The site shows an error | `https://…onrender.com/health` | If it doesn't answer, the API may be waking up (wait a minute) or the deploy failed (Render's **Logs**). |
 | `published_db.error` mentions 401 or 403 | The token | It expired or lost access. Make a new one (step 3) and replace `GITHUB_TOKEN` on Render. |
 | Numbers stop changing | `published_db.updated_at` on `/health` and the Actions tab | If Actions stopped running, re-enable the workflow. |
+| Google says `redirect_uri_mismatch` | The redirect URI in your Google client | It must be exactly the Auth URL plus `/callback/google`. With Neon's shared credentials, make your own (step 6.2). |
+| Sign-in returns an "untrusted origin" error | Neon's **Auth**, **Domains** | Add the address the site is on (step 6.5). |
 
 ## Other hosts
 

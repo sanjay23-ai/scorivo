@@ -37,7 +37,7 @@ Optional:
 python -m predictor refresh     # run a refresh by hand (the scheduler and the CLI never overlap: a job lock stops it)
 python -m predictor retrain     # re-run the backtest by hand
 python -m predictor auto        # refresh, then retrain if none in the last 7 days (what GitHub Actions runs)
-python -m pytest                # 27 tests incl. leakage checks, name mapping, the job lock and the acca optimiser
+python -m pytest                # 29 tests incl. leakage checks, name mapping, the job lock and the acca optimiser
 SCHEDULER=off uvicorn api.main:app # serve only
 PREDICTOR_LEAGUES=E0,SP1 …         # limit to some leagues
 ```

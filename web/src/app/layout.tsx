@@ -3,6 +3,7 @@ import { Reddit_Sans } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccountMenu, AccountPlaceholder } from "@/components/AccountMenu";
 import { NavLinks, SiteNav } from "@/components/SiteNav";
 import "./globals.css";
 
@@ -29,7 +30,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <span aria-hidden className="inline-block size-9 rounded-pill bg-surface-raised" />
               Scorivo
             </Link>
-            <Suspense fallback={<NavLinks path={null} />}><SiteNav /></Suspense>
+            <div className="sm:order-last">
+              <Suspense fallback={<AccountPlaceholder />}><AccountMenu /></Suspense>
+            </div>
+            <div className="w-full sm:ml-auto sm:w-auto">
+              <Suspense fallback={<NavLinks path={null} />}><SiteNav /></Suspense>
+            </div>
           </div>
         </header>
         <main id="main" className="mx-auto flex max-w-page flex-col gap-11 px-9 py-11">{children}</main>

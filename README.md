@@ -3,6 +3,9 @@
 Every match in 22 European leagues, laid out by day like a live-score site, with our model's probabilities next to
 the bookmaker's, an acca builder, and an honest public track record.
 
+**Live:** https://scorivo-amber.vercel.app (API: https://scorivo-api.onrender.com/health; the free API sleeps when
+idle, so the first visit after a quiet spell takes about a minute).
+
 ```
 pipeline/    Python: data ingest, checks, features, Dixon-Coles model, walk-forward backtest, scheduler, FastAPI
 web/         Next.js 16 + Tailwind 4 + Recharts frontend (design tokens in DESIGN.md)

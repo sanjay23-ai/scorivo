@@ -13,7 +13,7 @@ export function GoogleSignIn() {
     setPending(true);
     setError(null);
     try {
-      const { error: err } = await authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/` });
+      const { error: err } = await authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/account` });
       if (err) throw err;
     } catch {
       setError("Couldn't start Google sign-in. Check your connection and try again.");

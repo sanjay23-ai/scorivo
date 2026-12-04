@@ -1,17 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
-import { connection } from "next/server";
 
-import { signOut } from "@/lib/auth/actions";
+import { currentUser } from "@/lib/account";
 import { auth } from "@/lib/auth/server";
 
 const PILL = "motion-colors inline-flex min-h-[44px] items-center whitespace-nowrap rounded-pill px-9 text-sm font-semibold";
 
-/** Header account control: "Sign in", or the signed-in user with "Sign out". Reads cookies: render inside Suspense. */
+/** Header account control: "Sign in", or the signed-in user's picture and name linking to their profile. */
 export async function AccountMenu() {
   if (!auth) return null;
-  await connection(); // per request: never ask Neon for a session while prerendering
-  const { data: session } = await auth.getSession();
-  const user = session?.user;
+  const user = await currentUser();
   if (!user) {
     return (
       <Link href="/sign-in" className={`${PILL} border border-border-strong text-text-primary hover:bg-surface-hover active:bg-surface-card`}>
@@ -21,19 +19,18 @@ export async function AccountMenu() {
   }
   const name = user.name?.trim() || user.email;
   return (
-    <div className="flex items-center gap-5">
-      <span className="flex items-center gap-4 text-sm" title={user.email}>
-        <span aria-hidden className="inline-flex size-11 items-center justify-center rounded-pill bg-surface-strong font-semibold text-text-inverse">
+    <Link href="/account" title={user.email}
+          className={`${PILL} gap-4 pl-3 text-text-primary hover:bg-surface-hover active:bg-surface-card`}>
+      {user.image ? (
+        <Image src={user.image} alt="" width={36} height={36} referrerPolicy="no-referrer" className="size-[36px] rounded-pill" />
+      ) : (
+        <span aria-hidden className="inline-flex size-[36px] items-center justify-center rounded-pill bg-surface-strong font-semibold text-text-inverse">
           {name.charAt(0).toUpperCase()}
         </span>
-        <span className="hidden max-w-[12rem] truncate sm:inline"><span className="sr-only">Signed in as </span>{name}</span>
-      </span>
-      <form action={signOut}>
-        <button type="submit" className={`${PILL} text-text-tertiary hover:bg-surface-hover hover:text-text-primary active:bg-surface-card`}>
-          Sign out
-        </button>
-      </form>
-    </div>
+      )}
+      <span className="hidden max-w-[10rem] truncate sm:inline">{name.split(" ")[0]}</span>
+      <span className="sr-only">Your profile ({name})</span>
+    </Link>
   );
 }
 

@@ -166,6 +166,22 @@ Every interactive component must define all seven states. "n/a" is only allowed 
 
 - `#`, Team, P, (W, D, L from `sm` up), GD (signed), Pts; abbreviations wrapped in `<abbr title>`.
 - Built from results in our data; the section intro must say points deductions are not applied.
+- Signed in, the Team cell starts with a follow star (see Follow button).
+
+### Follow button
+
+- A star: outline when not followed, filled `text-accent` when followed. `aria-pressed`, and the accessible name
+  includes the team ("Follow Chelsea").
+- Two sizes: a 44px icon on league tables; a pill with the words Follow / Following on match pages and the profile.
+- Changes show at once and save in the background; a failed save reverts and says why in a `role="status"` line.
+- Signed out it is a link to sign-in, never a disabled button.
+
+### Account
+
+- Header: signed out, a **Sign in** pill; signed in, the Google picture (or initial) and first name, linking to
+  `/account`. Sign-out lives on the profile, not the header.
+- Profile: picture, name, email, chips (Email verified, Member since), **Teams you follow**, and **Your data** (what
+  is kept, sign-out). Empty state links to the leagues.
 
 ### Probability bar (segmented, home / draw / away)
 

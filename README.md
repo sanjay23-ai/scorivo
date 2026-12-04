@@ -72,6 +72,12 @@ cached.
 | `/matches/{id}` | Every market, scoreline heatmap, top scores, half-by-half split, pre-match numbers |
 | `/track-record` | Model v bookmaker by market and league: log loss over time, calibration, simulated return, latest results |
 | `/about` | Model card: how it works, how it stays up to date, per-league backtest, limitations |
+| `/account` | Signed in: your profile (Google name, picture, email) and the teams you follow, with sign-out |
+
+Signing in is optional and only with Google (Neon Auth). Signed in, a star on league tables and match pages follows a
+team: its matches come first on the day view under **Your teams**. Followed teams live in Neon Postgres
+(`web/db/schema.sql`, created by `npm run db:migrate`); the football data never touches it. With SMTP settings, each
+new account gets one welcome email (see DEPLOY.md step 7).
 
 ## How it predicts
 

@@ -109,14 +109,36 @@ Viewing never needs an account. Signing in with Google creates one on first use.
    |---|---|
    | `NEON_AUTH_BASE_URL` | the Auth URL from step 1 |
    | `NEON_AUTH_COOKIE_SECRET` | a new random secret: run `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+   | `DATABASE_URL` | Neon's connection string (**Dashboard**, **Connect**). It stores the teams people follow. |
 
    Then **Deployments**, the latest one, **Redeploy**.
+6. **Create the tables, once.** On your computer, put the same `DATABASE_URL` line in `web/.env.local`, then
+   `cd web` and `npm run db:migrate`. It's safe to run again.
 5. **Trust your address.** Neon only sends people back to addresses it knows. Neon Console, **Auth**, **Domains**, add
    your Vercel address, for example `https://scorivo.vercel.app`. Or:
    `neon neon-auth domain add https://scorivo.vercel.app`
 
-Check it: the header shows **Sign in**; **Continue with Google** returns you to the home page with your name in the
-header.
+Check it: the header shows **Sign in**; **Continue with Google** opens your profile, with your picture and first
+name in the header. Press the star next to a team on a league table: it appears on your profile and under
+**Your teams** on the day view.
+
+## 7. Send a welcome email (optional)
+
+Each new account gets one email, the first time it opens its profile. Google has already confirmed the address, so
+there is no verification email. Without these settings Scorivo sends nothing.
+
+**With Gmail** (free, about 500 emails a day; they come from your Gmail address):
+
+1. Turn on 2-Step Verification for the Google account at myaccount.google.com/security.
+2. Open myaccount.google.com/apppasswords, type `Scorivo`, **Create**. Copy the 16-letter password.
+3. Vercel, **Settings**, **Environment Variables**: `SMTP_USER` = the Gmail address, `SMTP_PASSWORD` = the app
+   password. **Redeploy**.
+
+**With another provider**, also set `SMTP_HOST`, `SMTP_PORT` (default 465) and `MAIL_FROM`, for example
+`Scorivo <hello@your-domain.com>`. Resend's free plan works this way (`smtp.resend.com`, user `resend`, password
+your API key) once you've added your own domain there.
+
+To send it to accounts made before you set this up, they only need to open their profile.
 
 ## How it stays up to date
 
@@ -152,6 +174,8 @@ To run the pipeline right now, for example after changing the model: **Actions**
 | Google says `redirect_uri_mismatch` | The redirect URI in your Google client | It must be exactly the Auth URL plus `/callback/google`. With Neon's shared credentials, make your own (step 6.2). |
 | No live scores, matches say "Pending" | `live_scores.error` on `/health` | ESPN's feed is undocumented and may have changed or blocked the server. Predictions are unaffected; results arrive from football-data.co.uk within a day or two. `LIVE_SCORES=off` on Render stops the attempts. |
 | Sign-in returns an "untrusted origin" error | Neon's **Auth**, **Domains** | Add the address the site is on (step 6.5). |
+| Stars don't appear, or the profile says following isn't available | `DATABASE_URL` on Vercel | Set it (step 6.4) and create the tables (step 6.6). |
+| No welcome email | Vercel's **Logs** for `welcome email not sent` | Usually a wrong app password, or 2-Step Verification is off. Also check the spam folder. |
 
 ## Other hosts
 

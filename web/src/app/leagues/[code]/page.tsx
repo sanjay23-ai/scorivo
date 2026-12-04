@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { GameweekNav } from "@/components/GameweekNav";
 import { MatchGroup } from "@/components/MatchRow";
 import { Section } from "@/components/Section";
-import { StandingsTable } from "@/components/StandingsTable";
+import { FollowableStandings, StandingsTable } from "@/components/StandingsTable";
+import { accountsEnabled } from "@/lib/account";
 import { StatTile } from "@/components/StatTile";
 import { api, ApiError, type LeagueDetail, type MatchCard } from "@/lib/api";
 import { dayKey, kickoffDay } from "@/lib/format";
@@ -79,7 +81,11 @@ export default async function LeaguePage({ params, searchParams }: Props) {
         </div>
 
         <Section id="table" title="Table" intro="From results in our data. Points deductions are not applied.">
-          <StandingsTable rows={d.standings} caption={`${league.name} ${season(d.season)} table`} />
+          {accountsEnabled ? (
+            <Suspense fallback={<StandingsTable rows={d.standings} caption={`${league.name} ${season(d.season)} table`} />}>
+              <FollowableStandings rows={d.standings} caption={`${league.name} ${season(d.season)} table`} league={league.code} />
+            </Suspense>
+          ) : <StandingsTable rows={d.standings} caption={`${league.name} ${season(d.season)} table`} />}
         </Section>
       </div>
 

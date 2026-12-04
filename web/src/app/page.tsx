@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { AccaTeaser } from "@/components/AccaCard";
 import { DateStrip } from "@/components/DateStrip";
 import { LeagueFilter } from "@/components/LeagueFilter";
 import { LiveRefresh } from "@/components/LiveRefresh";
-import { LeagueBlock } from "@/components/MatchRow";
+import { LeagueBlock, MatchGroup } from "@/components/MatchRow";
 import { OutcomeLegend } from "@/components/ProbabilityBar";
-import { api, ApiError, type AccaView, type DayView } from "@/lib/api";
+import { accountsEnabled, favourites } from "@/lib/account";
+import { api, ApiError, type AccaView, type DayView, type MatchCard } from "@/lib/api";
 import { dayMonth, longDate, weekdayShort } from "@/lib/format";
 import { watched } from "@/lib/live";
 
@@ -90,6 +92,9 @@ export default async function MatchesPage({ searchParams }: Props) {
             </p>
           )}
           <div className="flex flex-col gap-10">
+            {accountsEnabled && (
+              <Suspense fallback={null}><YourTeams matches={view.leagues.flatMap((l) => l.matches)} /></Suspense>
+            )}
             {view.leagues.map((l) => (
               <LeagueBlock key={l.code} code={l.code} name={l.name} country={l.country} matches={l.matches} />
             ))}
@@ -116,4 +121,14 @@ function Key() {
       <OutcomeLegend />
     </div>
   );
+}
+
+/** The day's matches for teams the signed-in user follows, ahead of the league lists. */
+async function YourTeams({ matches }: { matches: MatchCard[] }) {
+  const teams = await favourites();
+  if (!teams?.length) return null;
+  const ids = new Set(teams.map((t) => t.team_id));
+  const mine = matches.filter((m) => ids.has(m.home.id) || ids.has(m.away.id));
+  if (mine.length === 0) return null;
+  return <MatchGroup id="your-teams" title="Your teams" eyebrow="Teams you follow" matches={mine} />;
 }

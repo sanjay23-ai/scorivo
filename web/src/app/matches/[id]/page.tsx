@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Suspense } from "react";
+
 import { Chip } from "@/components/Chip";
+import { FollowButton } from "@/components/FollowButton";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { MarketTable } from "@/components/MarketTable";
 import { OutcomeLegend, ProbabilityBar } from "@/components/ProbabilityBar";
@@ -11,6 +14,7 @@ import { Section } from "@/components/Section";
 import { FormChips } from "@/components/StatTile";
 import { api, ApiError, type MatchDetail, type TeamFeatures } from "@/lib/api";
 import { dayKey, kickoffDay, kickoffShort, kickoffTime, num, pct, shortDate, topPick } from "@/lib/format";
+import { accountsEnabled, currentUser, favourites } from "@/lib/account";
 import { matchState, STATE_LABEL, watched } from "@/lib/live";
 
 type Props = { params: Promise<{ id: string }> };
@@ -84,6 +88,9 @@ export default async function MatchPage({ params }: Props) {
           </span>
           <span className="break-words text-right">{m.away.name}</span>
         </h1>
+        {accountsEnabled && (
+          <Suspense fallback={<div className="min-h-[44px]" />}><FollowTeams m={m} /></Suspense>
+        )}
         {m.score && <p className="tabular text-center text-sm text-text-tertiary">Half time {m.score.ht_home} – {m.score.ht_away}</p>}
         {live?.score && (
           <p className="text-center text-sm text-text-tertiary">
@@ -230,6 +237,20 @@ function FeatureTable({ home, away, h, a }: { home: string; away: string; h: Tea
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Follow either side. Reads the session, so it streams in after the page. */
+async function FollowTeams({ m }: { m: MatchDetail }) {
+  const [user, teams] = await Promise.all([currentUser(), favourites()]);
+  const ids = new Set(teams?.map((t) => t.team_id));
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-5">
+      {[m.home, m.away].map((t) => (
+        <FollowButton key={t.id} team={{ id: t.id, name: t.name, league: m.league.code }} following={ids.has(t.id)}
+                      signedIn={user != null} variant="pill" />
+      ))}
     </div>
   );
 }

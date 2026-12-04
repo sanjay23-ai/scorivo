@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { GoogleSignIn } from "@/components/GoogleSignIn";
+import { currentUser } from "@/lib/account";
 import { auth } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -9,6 +12,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function SignInPage() {
   return (
     <section aria-labelledby="sign-in" className="mx-auto flex w-full max-w-[26rem] flex-col gap-9 py-10">
+      <Suspense fallback={null}><SignedInGoesToProfile /></Suspense>
       <header className="flex flex-col gap-5">
         <h1 id="sign-in" className="text-4xl font-semibold">Sign in to Scorivo</h1>
         <p className="text-text-tertiary">
@@ -28,4 +32,10 @@ export default function SignInPage() {
       </p>
     </section>
   );
+}
+
+/** Already signed in: there's nothing to do here, so show the profile. */
+async function SignedInGoesToProfile() {
+  if (await currentUser()) redirect("/account");
+  return null;
 }

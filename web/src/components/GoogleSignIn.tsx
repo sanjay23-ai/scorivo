@@ -24,7 +24,7 @@ export function GoogleSignIn() {
   return (
     <div className="flex flex-col gap-5">
       <button type="button" onClick={start} disabled={pending} aria-busy={pending}
-              className="motion-colors inline-flex min-h-[48px] items-center justify-center gap-5 rounded-pill bg-surface-strong px-10 font-semibold text-text-secondary hover:bg-text-primary active:bg-text-tertiary disabled:opacity-70">
+              className="motion-colors inline-flex min-h-[48px] items-center justify-center gap-5 rounded-pill bg-surface-strong px-10 font-semibold text-text-inverse hover:bg-surface-raised hover:text-text-secondary active:bg-surface-card active:text-text-primary disabled:opacity-70">
         <GoogleMark />
         {pending ? "Opening Google…" : "Continue with Google"}
       </button>

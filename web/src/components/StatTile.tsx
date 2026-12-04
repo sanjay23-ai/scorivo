@@ -11,7 +11,7 @@ export function StatTile({ label, value, note }: { label: string; value: ReactNo
 }
 
 const FORM = {
-  W: { label: "Won", cls: "bg-surface-strong text-text-secondary" },
+  W: { label: "Won", cls: "bg-surface-strong text-text-inverse" },
   D: { label: "Drew", cls: "border border-border-strong text-text-primary" },
   L: { label: "Lost", cls: "border border-border-subtle text-text-tertiary" },
 } as const;

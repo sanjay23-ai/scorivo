@@ -75,7 +75,7 @@ export default async function MatchesPage({ searchParams }: Props) {
           </p>
           {nextDay && (
             <Link href={`/?date=${nextDay.date}${view.league ? `&league=${view.league}` : ""}`}
-                  className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary hover:bg-surface-strong">
+                  className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary hover:bg-surface-strong hover:text-text-inverse">
               Next matches: {weekdayShort(nextDay.date)} {dayMonth(nextDay.date)} ({nextDay.count})
             </Link>
           )}
@@ -104,7 +104,7 @@ function Key() {
   return (
     <div className="flex flex-col gap-5 text-xs text-text-tertiary md:flex-row md:flex-wrap md:items-center md:gap-x-10">
       <span className="flex items-center gap-4">
-        <span aria-hidden className="inline-block rounded-mark bg-surface-strong px-4 font-semibold text-text-secondary">55%</span>
+        <span aria-hidden className="inline-block rounded-mark bg-surface-strong px-4 font-semibold text-text-inverse">55%</span>
         Model&apos;s most likely outcome
       </span>
       <span>mkt = bookmaker&apos;s chance, margin removed</span>

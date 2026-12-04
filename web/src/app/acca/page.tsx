@@ -115,10 +115,10 @@ export default async function AccaPage({ searchParams }: { searchParams: Promise
           <li>
             Free, confidential help:{" "}
             <a href="https://www.begambleaware.org" rel="noopener noreferrer" target="_blank"
-               className="underline underline-offset-4 hover:text-surface-raised">
+               className="underline underline-offset-4 hover:text-text-accent">
               BeGambleAware.org<span className="sr-only"> (opens in a new tab)</span>
             </a>{" "}
-            or the National Gambling Helpline on <a href="tel:08088020133" className="tabular underline underline-offset-4 hover:text-surface-raised">0808 8020 133</a>.
+            or the National Gambling Helpline on <a href="tel:08088020133" className="tabular underline underline-offset-4 hover:text-text-accent">0808 8020 133</a>.
           </li>
         </ul>
       </Section>
@@ -228,7 +228,7 @@ function Settings({ s, date, leagues }: { s: S; date?: string; leagues: LeagueSu
           <span><span className="font-semibold">Only legs with a bookmaker price</span> <span className="text-text-tertiary">no estimates</span></span>
         </label>
         <button type="submit"
-                className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-11 font-semibold text-text-secondary hover:bg-surface-strong active:bg-surface-card active:text-text-primary">
+                className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-11 font-semibold text-text-secondary hover:bg-surface-strong hover:text-text-inverse active:bg-surface-card active:text-text-primary">
           Build acca
         </button>
       </div>
@@ -251,7 +251,7 @@ function Empty({ view, keep }: { view: AccaView; keep: Record<string, string> })
       <p className="max-w-prose text-text-tertiary">{message}</p>
       {view.reason === "no_matches" && next && (
         <Link href={`/acca?${new URLSearchParams({ ...keep, date: next.date })}`}
-              className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary hover:bg-surface-strong">
+              className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary hover:bg-surface-strong hover:text-text-inverse">
           Next matches: {weekdayShort(next.date)} {dayMonth(next.date)} ({next.count})
         </Link>
       )}

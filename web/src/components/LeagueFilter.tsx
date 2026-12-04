@@ -31,7 +31,7 @@ export function LeagueFilter({ view }: { view: DayView }) {
             <li key={l.code ?? "all"}>
               <Link href={href(l.code)} aria-current={on ? "page" : undefined}
                     className={`${PILL} ${on
-                      ? "bg-surface-strong text-text-secondary"
+                      ? "bg-surface-strong text-text-inverse"
                       : "border border-border-strong hover:bg-surface-hover"} active:bg-surface-card`}>
                 {l.name}
                 <span className={`tabular text-xs ${on ? "" : "text-text-tertiary"}`}>{l.count}</span>

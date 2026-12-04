@@ -24,7 +24,7 @@ export default function SignInPage() {
       <p className="text-sm text-text-tertiary">
         By continuing you confirm you&apos;re 18 or over. Google shares your name, email address and profile picture with
         Scorivo.{" "}
-        <Link href="/" className="text-text-primary underline underline-offset-4 hover:text-surface-raised">Back to matches</Link>
+        <Link href="/" className="text-text-primary underline underline-offset-4 hover:text-text-accent">Back to matches</Link>
       </p>
     </section>
   );

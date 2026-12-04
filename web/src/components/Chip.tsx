@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 const TONE = {
   default: "border border-border-strong text-text-primary",
-  strong: "bg-surface-strong text-text-secondary shadow-ring",
+  strong: "bg-surface-strong text-text-inverse shadow-ring",
   accent: "bg-surface-raised text-text-secondary",
 } as const;
 

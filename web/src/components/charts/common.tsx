@@ -1,16 +1,16 @@
-// Chart roles. Hex mirrors the tokens in globals.css (Recharts draws SVG attributes, which cannot
-// read Tailwind classes). Keep both in step; see DESIGN.md "Data visualisation".
+// Chart roles as CSS variables from globals.css, so charts follow the light and dark themes. Recharts writes them
+// into SVG attributes, which resolve var() like CSS. See DESIGN.md "Data visualisation".
 export const VIZ = {
-  surface: "#000000",
-  text: "#a7a194",
-  axis: "#2f2e2b",
-  grid: "#1c1b19",
-  reference: "#6d6a62",
-  model: "#ff4d1f",
-  market: "#338ced",
-  home: "#ff4d1f",
-  draw: "#00a888",
-  away: "#338ced",
+  surface: "var(--color-surface-base)",
+  text: "var(--color-text-tertiary)",
+  axis: "var(--chart-axis)",
+  grid: "var(--chart-grid)",
+  reference: "var(--chart-reference)",
+  model: "var(--color-data-model)",
+  market: "var(--color-data-market)",
+  home: "var(--color-data-home)",
+  draw: "var(--color-data-draw)",
+  away: "var(--color-data-away)",
 } as const;
 
 export function ChartLegend({ items }: { items: { label: string; color: string; shape: "dot" | "line" }[] }) {

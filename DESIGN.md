@@ -5,8 +5,8 @@ Tokens live in [web/src/app/globals.css](web/src/app/globals.css); this file is 
 
 ## 1. Context and goals
 
-**Design intent:** show football probabilities honestly, readably and next to the market's, in a calm dark interface
-where the data is the only loud thing.
+**Design intent:** show football probabilities honestly, readably and next to the market's, in a calm interface (dark
+or light) where the data is the only loud thing.
 
 - Audience: football fans checking today's matches on their phone; recruiters and reviewers judging the model.
 - Surface: a read-only, mobile-first web app (day view of all matches, acca builder, leagues, match detail, track record,
@@ -24,7 +24,9 @@ off-system class produces no CSS.
 | Token | Value | Utility | Use |
 |---|---|---|---|
 | `color.text.primary` | `#ece6d8` | `text-text-primary` | Body text, values |
-| `color.text.secondary` | `#141414` | `text-text-secondary` | Text on accent / light surfaces only |
+| `color.text.secondary` | `#141414` | `text-text-secondary` | Text on accent, data and status fills (dark in both themes) |
+| `color.text.inverse` | `#141414` | `text-text-inverse` | Text on `surface.strong` (inverted chips); also on hover states that turn `surface.strong` |
+| `color.text.accent` | `#ff4d1f` | `hover:text-text-accent` | Link hover |
 | `color.text.tertiary` | `#a7a194` | `text-text-tertiary` | Labels, captions, metadata |
 | `color.surface.base` | `#000000` | `bg-surface-base` | Page |
 | `color.surface.raised` | `#ff4d1f` | `bg-surface-raised` | Accent: selected state, primary action, alert badge |
@@ -35,6 +37,22 @@ off-system class produces no CSS.
 | `color.focus` | `#ff4d1f` | global `:focus-visible` | Focus ring |
 
 Measured contrast on `surface.base`: primary 16.4:1, tertiary 8.0:1, accent 6.2:1. `text.secondary` on accent 5.4:1.
+
+### Light theme
+
+Same roles, overridden on `html[data-theme="light"]` in globals.css. The site follows the device setting until someone
+uses the header switch (sun / moon), which saves the choice on that device; a script in `<head>` applies it before
+the first paint, so there is no flash. Components never branch on the theme except through the `light:` variant.
+
+| Token | Light value | Contrast |
+|---|---|---|
+| `text.primary` | `#141414` | 16.6:1 on base |
+| `text.tertiary` | `#5c574d` | 6.5:1 on base, 5.7:1 on hover |
+| `text.inverse` / `surface.strong` | `#f6f3ec` on `#141414` | 16.6:1 |
+| `text.accent`, `focus` | `#c2370f` | 4.9:1 on base (the `#ff4d1f` fill stays: 3.0:1 is too low for text) |
+| `surface.base` / `.card` | `#f6f3ec` / `#fdfbf7` | |
+| `surface.hover`, `border.subtle` / `.strong` | ink 7% / 14% / 38% over base | |
+| `status.good` | `#13932c` | ✓ glyph 4.6:1 |
 
 ### Data visualisation (validated)
 
@@ -50,8 +68,13 @@ separation (worst adjacent ΔE 13.8) and contrast all PASS.
 | `color.data.model` / `.market` | `#ff4d1f` / `#338ced` | Model v bookmaker lines |
 | `color.status.good` / `.critical` | `#0aac23` / `#dc3c3d` | Hit / miss marks only, always with ✓ / ✕ |
 
+Light theme: home `#e8461f`, draw `#008f74`, away `#3584de` (model / market follow home / away). Validated on `#fdfbf7`
+and `#f6f3ec`: lightness band, chroma, CVD (worst adjacent ΔE 12.0), normal vision (ΔE 18.0) and contrast all PASS;
+`text.secondary` on each fill ≥ 4.5:1 for the labels inside probability bars. Chart axis / grid / reference lines are
+`--chart-axis`, `--chart-grid`, `--chart-reference` (`#c9c4b8` / `#ebe7de` / `#8f8a7f` in light).
+
 Sequential (heatmap): one hue, `color.data.home` mixed into `surface.card`, capped at 72% so cream labels stay ≥ 4.5:1.
-Recharts needs literal hex, mirrored in `web/src/components/charts/common.tsx`; both must change together.
+Charts take these as CSS variables (`web/src/components/charts/common.tsx`), so they follow the theme.
 
 ### Typography
 
@@ -82,7 +105,8 @@ Numbers in columns must use `.tabular`; standalone figures stay proportional.
 
 - `radius.card` = 18px (brand `radius.xs`) for cards and panels; `radius.pill` = 999px (brand `radius.sm`) for every
   control and chip; `radius.mark` = 4px for data marks only.
-- `shadow.ring` (brand `shadow.1`) only on light surfaces; dark surfaces separate with borders.
+- `shadow.ring` (brand `shadow.1`) only on light surfaces; dark surfaces separate with borders. The light theme also
+  separates with borders (cards are a shade lighter than the page).
 - Motion: `--motion-instant` 300ms for colour changes; `fast` 450ms and `normal` 500ms for larger transitions.
   `prefers-reduced-motion` removes all motion.
 

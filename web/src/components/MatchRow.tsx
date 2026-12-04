@@ -83,7 +83,7 @@ export function MatchRow({ m }: { m: MatchCard }) {
                 return (
                   <span key={c.key}
                         className={`tabular flex flex-col items-center rounded-mark px-3 py-2 ${top
-                          ? "bg-surface-strong text-text-secondary"
+                          ? "bg-surface-strong text-text-inverse"
                           : "border border-border-subtle"}`}>
                     <span className="flex items-baseline gap-3">
                       <span aria-hidden className={`text-xs ${top ? "" : "text-text-tertiary"}`}>{c.short}</span>

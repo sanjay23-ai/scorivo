@@ -70,7 +70,7 @@ export default async function TrackRecordPage({ searchParams }: Props) {
           </select>
         </label>
         <button type="submit"
-                className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 text-sm font-semibold text-text-secondary hover:bg-surface-strong active:bg-surface-card active:text-text-primary">
+                className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 text-sm font-semibold text-text-secondary hover:bg-surface-strong hover:text-text-inverse active:bg-surface-card active:text-text-primary">
           Show
         </button>
       </form>

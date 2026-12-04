@@ -20,7 +20,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         <button type="button" disabled={busy}
                 onClick={() => { setBusy(true); retry(); setTimeout(() => setBusy(false), 1500); }}
                 className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary
-                           hover:bg-surface-strong active:bg-text-tertiary disabled:cursor-not-allowed disabled:bg-border-strong disabled:text-text-tertiary">
+                           hover:bg-surface-strong hover:text-text-inverse active:bg-surface-card active:text-text-primary disabled:cursor-not-allowed disabled:bg-border-strong disabled:text-text-tertiary">
           {busy ? "Retrying…" : "Try again"}
         </button>
       </div>

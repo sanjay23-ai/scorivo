@@ -164,7 +164,7 @@ export default async function AboutPage() {
 
       <Section id="acca" title="Acca builder">
         <ul className="flex max-w-prose list-disc flex-col gap-3 pl-10">
-          <li>The <Link href="/acca" className="underline underline-offset-4 hover:text-surface-raised">acca builder</Link>{" "}
+          <li>The <Link href="/acca" className="underline underline-offset-4 hover:text-text-accent">acca builder</Link>{" "}
             searches every combination of a day&apos;s matches (one leg per match) for the one most likely to land at your
             target odds, or stacks the surest legs.</li>
           <li>A leg&apos;s chance is our model&apos;s probability averaged with the bookmaker&apos;s, where the bookmaker has
@@ -183,7 +183,7 @@ export default async function AboutPage() {
           from them. If you bet, set a limit first, only stake what you can afford to lose, and never chase losses. You
           must be 18 or over to gamble in the UK. Free, confidential help is at{" "}
           <a href="https://www.begambleaware.org" rel="noopener noreferrer" target="_blank"
-             className="underline underline-offset-4 hover:text-surface-raised">
+             className="underline underline-offset-4 hover:text-text-accent">
             BeGambleAware.org<span className="sr-only"> (opens in a new tab)</span>
           </a>{" "}
           and on 0808 8020 133.

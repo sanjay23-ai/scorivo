@@ -157,7 +157,7 @@ export function AccaTeaser({ view, href }: { view: AccaView; href: string }) {
         <p className="truncate text-sm text-text-tertiary">{a.legs.map((l) => l.label).join(" · ")}</p>
       </div>
       <Link href={href}
-            className="motion-colors inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-pill bg-surface-raised px-10 text-sm font-semibold text-text-secondary hover:bg-surface-strong active:bg-surface-card active:text-text-primary">
+            className="motion-colors inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-pill bg-surface-raised px-10 text-sm font-semibold text-text-secondary hover:bg-surface-strong hover:text-text-inverse active:bg-surface-card active:text-text-primary">
         Open acca builder ›
       </Link>
     </section>

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* light: utilities that apply only in the light theme (html[data-theme="light"], set before paint in layout.tsx) */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
 /*
  * Design tokens. Source of truth: /DESIGN.md. Components use these semantic names only;
  * Tailwind's default palette, spacing, type and radius scales are switched off so a raw value
@@ -12,10 +15,12 @@
   --radius-*: initial;
   --shadow-*: initial;
 
-  /* color.text.* / color.surface.* (brand) */
+  /* color.text.* / color.surface.* (brand). Dark theme values; the light theme overrides them below. */
   --color-text-primary: #ece6d8;
-  --color-text-secondary: #141414;  /* text on light or accent surfaces */
+  --color-text-secondary: #141414;  /* text on accent, data and status fills: dark in both themes */
+  --color-text-inverse: #141414;    /* text on surface.strong (inverted chips) */
   --color-text-tertiary: #a7a194;
+  --color-text-accent: #ff4d1f;     /* link hover */
   --color-surface-base: #000000;
   --color-surface-raised: #ff4d1f;  /* accent: primary actions, selected state */
   --color-surface-strong: #f6f3ec;  /* inverted chips */
@@ -84,6 +89,38 @@
   --motion-fast: 450ms;
   --motion-normal: 500ms;
   color-scheme: dark;
+  /* chart furniture (Recharts reads these through var(); see components/charts/common.tsx) */
+  --chart-axis: #2f2e2b;
+  --chart-grid: #1c1b19;
+  --chart-reference: #6d6a62;
+}
+
+/*
+ * Light theme. Same roles, values chosen for a cream page: text >= 4.5:1, data colours re-validated with the
+ * dataviz palette validator on #fdfbf7 and #f6f3ec (all checks PASS; dark text on each fill >= 4.5:1). See DESIGN.md.
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-text-primary: #141414;
+  --color-text-inverse: #f6f3ec;
+  --color-text-tertiary: #5c574d;
+  --color-text-accent: #c2370f;
+  --color-surface-base: #f6f3ec;
+  --color-surface-strong: #141414;
+  --color-surface-card: #fdfbf7;
+  --color-surface-hover: color-mix(in oklab, #141414 7%, #f6f3ec);
+  --color-border-subtle: color-mix(in oklab, #141414 14%, #f6f3ec);
+  --color-border-strong: color-mix(in oklab, #141414 38%, #f6f3ec);
+  --color-focus: #c2370f;
+  --color-data-home: #e8461f;
+  --color-data-draw: #008f74;
+  --color-data-away: #3584de;
+  --color-data-model: #e8461f;
+  --color-data-market: #3584de;
+  --color-status-good: #13932c;
+  --chart-axis: #c9c4b8;
+  --chart-grid: #ebe7de;
+  --chart-reference: #8f8a7f;
 }
 
 html {

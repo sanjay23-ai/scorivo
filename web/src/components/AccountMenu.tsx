@@ -23,7 +23,7 @@ export async function AccountMenu() {
   return (
     <div className="flex items-center gap-5">
       <span className="flex items-center gap-4 text-sm" title={user.email}>
-        <span aria-hidden className="inline-flex size-11 items-center justify-center rounded-pill bg-surface-strong font-semibold text-text-secondary">
+        <span aria-hidden className="inline-flex size-11 items-center justify-center rounded-pill bg-surface-strong font-semibold text-text-inverse">
           {name.charAt(0).toUpperCase()}
         </span>
         <span className="hidden max-w-[12rem] truncate sm:inline"><span className="sr-only">Signed in as </span>{name}</span>

@@ -5,6 +5,8 @@ import { Suspense } from "react";
 
 import { AccountMenu, AccountPlaceholder } from "@/components/AccountMenu";
 import { NavLinks, SiteNav } from "@/components/SiteNav";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const redditSans = Reddit_Sans({ subsets: ["latin"], variable: "--font-reddit-sans", display: "swap" });
@@ -18,7 +20,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-GB" className={redditSans.variable}>
+    // The theme script sets data-theme on <html> before React loads, so React must not flag the difference.
+    <html lang="en-GB" className={redditSans.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <a href="#main"
            className="sr-only rounded-pill bg-surface-raised px-9 py-5 font-semibold text-text-secondary focus:not-sr-only focus:fixed focus:left-9 focus:top-9 focus:z-10">
@@ -30,7 +36,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <span aria-hidden className="inline-block size-9 rounded-pill bg-surface-raised" />
               Scorivo
             </Link>
-            <div className="sm:order-last">
+            <div className="flex items-center gap-3 sm:order-last">
+              <ThemeToggle />
               <Suspense fallback={<AccountPlaceholder />}><AccountMenu /></Suspense>
             </div>
             <div className="w-full sm:ml-auto sm:w-auto">
@@ -49,7 +56,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <p>
               If gambling stops being fun, get free, confidential help at{" "}
               <a href="https://www.begambleaware.org" rel="noopener noreferrer" target="_blank"
-                 className="text-text-primary underline underline-offset-4 hover:text-surface-raised">
+                 className="text-text-primary underline underline-offset-4 hover:text-text-accent">
                 BeGambleAware.org<span className="sr-only"> (opens in a new tab)</span>
               </a>
               .

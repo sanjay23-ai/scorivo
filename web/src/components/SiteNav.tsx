@@ -26,7 +26,7 @@ export function NavLinks({ path }: { path: string | null }) {
             <li key={l.href}>
               <Link href={l.href} aria-current={on ? "page" : undefined}
                     className={`motion-colors inline-flex min-h-[44px] items-center whitespace-nowrap rounded-pill px-7 text-sm font-semibold sm:px-9 ${on
-                      ? "bg-surface-strong text-text-secondary"
+                      ? "bg-surface-strong text-text-inverse"
                       : "text-text-tertiary hover:bg-surface-hover hover:text-text-primary"} active:bg-surface-card`}>
                 {l.label}
               </Link>

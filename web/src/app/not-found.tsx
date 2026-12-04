@@ -8,7 +8,7 @@ export default function NotFound() {
         We couldn&apos;t find that match, league or date. A match may have been rescheduled, or the link may be mistyped.
       </p>
       <div className="flex flex-wrap gap-5">
-        <Link href="/" className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary hover:bg-surface-strong">
+        <Link href="/" className="motion-colors inline-flex min-h-[44px] items-center rounded-pill bg-surface-raised px-10 font-semibold text-text-secondary hover:bg-surface-strong hover:text-text-inverse">
           Today&apos;s matches
         </Link>
         <Link href="/leagues" className="motion-colors inline-flex min-h-[44px] items-center rounded-pill border border-border-strong px-10 font-semibold hover:bg-surface-hover">

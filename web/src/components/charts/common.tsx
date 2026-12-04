@@ -1,0 +1,72 @@
+// Chart roles. Hex mirrors the tokens in globals.css (Recharts draws SVG attributes, which cannot
+// read Tailwind classes). Keep both in step; see DESIGN.md "Data visualisation".
+export const VIZ = {
+  surface: "#000000",
+  text: "#a7a194",
+  axis: "#2f2e2b",
+  grid: "#1c1b19",
+  reference: "#6d6a62",
+  model: "#ff4d1f",
+  market: "#338ced",
+  home: "#ff4d1f",
+  draw: "#00a888",
+  away: "#338ced",
+} as const;
+
+export function ChartLegend({ items }: { items: { label: string; color: string; shape: "dot" | "line" }[] }) {
+  return (
+    <ul aria-label="Chart key" className="flex flex-wrap gap-x-10 gap-y-3 text-sm text-text-tertiary">
+      {items.map((i) => (
+        <li key={i.label} className="flex items-center gap-4">
+          <span aria-hidden style={{ backgroundColor: i.color }}
+                className={i.shape === "dot" ? "inline-block size-7 rounded-pill" : "inline-block h-[2px] w-9 rounded-pill"} />
+          {i.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function TooltipCard({ title, rows }: { title: string; rows: [string, string][] }) {
+  return (
+    <div className="tabular flex flex-col gap-3 rounded-card border border-border-strong bg-surface-base px-9 py-8 text-sm">
+      <p className="font-semibold">{title}</p>
+      <dl className="grid grid-cols-[auto_auto] gap-x-9 gap-y-1">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-text-tertiary">{k}</dt>
+            <dd className="text-right">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** Every chart ships its numbers as a table too, so nothing depends on seeing the chart. */
+export function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
+  return (
+    <details className="group text-sm">
+      <summary className="inline-flex min-h-[44px] cursor-pointer items-center rounded-pill border border-border-strong px-9 font-semibold
+                          hover:bg-surface-hover active:bg-surface-card">
+        <span className="group-open:hidden">Show data table</span>
+        <span className="hidden group-open:inline">Hide data table</span>
+      </summary>
+      <div className="mt-8 max-h-[320px] overflow-auto rounded-card border border-border-subtle">
+        <table className="tabular w-full text-left">
+          <caption className="sr-only">{caption}</caption>
+          <thead className="sticky top-0 bg-surface-card text-xs text-text-tertiary">
+            <tr>{head.map((h) => <th key={h} scope="col" className="px-8 py-5 font-normal">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="border-t border-border-subtle">
+                {r.map((c, j) => <td key={j} className="px-8 py-4">{c}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}

@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Source of truth: /DESIGN.md. Components use these semantic names only;
+ * Tailwind's default palette, spacing, type and radius scales are switched off so a raw value
+ * cannot slip in.
+ */
+@theme {
+  --color-*: initial;
+  --spacing-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* color.text.* / color.surface.* (brand) */
+  --color-text-primary: #ece6d8;
+  --color-text-secondary: #141414;  /* text on light or accent surfaces */
+  --color-text-tertiary: #a7a194;
+  --color-surface-base: #000000;
+  --color-surface-raised: #ff4d1f;  /* accent: primary actions, selected state */
+  --color-surface-strong: #f6f3ec;  /* inverted chips */
+  /* derived from color.text.primary over color.surface.base */
+  --color-surface-card: color-mix(in oklab, #ece6d8 6%, #000000);
+  --color-surface-hover: color-mix(in oklab, #ece6d8 11%, #000000);
+  --color-border-subtle: color-mix(in oklab, #ece6d8 16%, #000000);
+  --color-border-strong: color-mix(in oklab, #ece6d8 34%, #000000);
+  --color-focus: #ff4d1f;
+  /* data (validated with the dataviz palette validator on #000000; see DESIGN.md) */
+  --color-data-home: #ff4d1f;
+  --color-data-draw: #00a888;
+  --color-data-away: #338ced;
+  --color-data-model: #ff4d1f;
+  --color-data-market: #338ced;
+  --color-status-good: #0aac23;
+  --color-status-critical: #dc3c3d;
+  --color-transparent: transparent;
+
+  /* space.1-8 from the brand scale; 9-12 are the layout steps (documented extension) */
+  --spacing-0: 0px;
+  --spacing-1: 2px;
+  --spacing-2: 3px;
+  --spacing-3: 4px;
+  --spacing-4: 6px;
+  --spacing-5: 8px;
+  --spacing-6: 8.25px;
+  --spacing-7: 10px;
+  --spacing-8: 12px;
+  --spacing-9: 16px;
+  --spacing-10: 24px;
+  --spacing-11: 32px;
+  --spacing-12: 48px;
+
+  /* font.size.* with line height = 1.5 */
+  --text-xs: 14px;
+  --text-xs--line-height: 21px;
+  --text-sm: 15px;
+  --text-sm--line-height: 22.5px;
+  --text-md: 16px;
+  --text-md--line-height: 24px;
+  --text-lg: 17px;
+  --text-lg--line-height: 25.5px;
+  --text-xl: 18px;
+  --text-xl--line-height: 27px;
+  --text-2xl: 25.5px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 26px;
+  --text-3xl--line-height: 32px;
+  --text-4xl: 28px;
+  --text-4xl--line-height: 34px;
+
+  --radius-card: 18px;  /* radius.xs */
+  --radius-pill: 999px; /* radius.sm */
+  --radius-mark: 4px;   /* data marks (dataviz spec) */
+  --shadow-ring: color(srgb 0.0784314 0.0784314 0.0784314 / 0.12) 0px 0px 0px 1px; /* shadow.1 */
+
+  --font-sans: var(--font-reddit-sans), "Reddit Sans Fallback", Arial, sans-serif;
+
+  --container-page: 1120px;
+  --container-prose: 680px;
+}
+
+:root {
+  --motion-instant: 300ms;
+  --motion-fast: 450ms;
+  --motion-normal: 500ms;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-surface-base);
+}
+
+body {
+  background: var(--color-surface-base);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 400;
+}
+
+/* Focus is never hidden: 2px accent ring, offset so it also shows on accent surfaces. */
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.motion-colors {
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--motion-instant);
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .segment {
+    border: 1px solid CanvasText;
+  }
+}

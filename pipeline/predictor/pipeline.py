@@ -14,11 +14,11 @@ import numpy as np
 import pandas as pd
 from sqlalchemy import and_, delete, func, select, update
 
-from . import backtest, checks, config, db, features, ingest, markets, metrics, views
+from . import backtest, calibrate, checks, config, db, elo, features, ingest, markets, metrics, views
 from .model import Params, fit_as_of
 
 log = logging.getLogger(__name__)
-MODEL_FAMILY = "dc-halves"
+MODEL_FAMILY = "dc-sot-elo"  # Dixon-Coles per half on goals + shots on target, Elo calibration
 STALE_RUN = timedelta(hours=3)
 
 
@@ -57,12 +57,18 @@ def _load(engine):
     return m, odds
 
 
-def production(engine) -> tuple[str, Params]:
+def production(engine) -> tuple[str, Params, calibrate.Calibration]:
+    """The production run's version, goals-model settings and calibration layer. A run from an older model family
+    keeps its version label until the next retrain, but its settings are not reused."""
     with engine.connect() as conn:
         row = conn.execute(select(db.model_runs).where(db.model_runs.c.is_production)).mappings().first()
     if row is None:
-        return f"{MODEL_FAMILY}-untrained", Params()
-    return row["model_version"], Params(**row["params_json"])
+        return f"{MODEL_FAMILY}-untrained", Params(), calibrate.Calibration()
+    if not row["model_version"].startswith(f"{MODEL_FAMILY}-"):
+        return row["model_version"], Params(), calibrate.Calibration()
+    stored = dict(row["params_json"])
+    cal = calibrate.Calibration.from_dict(stored.pop("calibration", None))
+    return row["model_version"], Params(**{k: v for k, v in stored.items() if k in Params.__dataclass_fields__}), cal
 
 
 def _prediction_row(match_id: str, version: str, source: str, pred: dict, as_of, keep_grid: bool) -> dict:
@@ -79,8 +85,10 @@ def _prediction_row(match_id: str, version: str, source: str, pred: dict, as_of,
 
 
 def predict_upcoming(engine) -> str:
-    version, params = production(engine)
+    version, params, cal = production(engine)
     m = checks.load_matches(engine)
+    ratings, _ = elo.compute(m)
+    elo_diff = dict(zip(ratings.match_id, ratings.elo_home - ratings.elo_away))
     now, season = config.now_utc(), config.current_season()
     rows = []
     for lg in config.active_leagues():
@@ -89,7 +97,9 @@ def predict_upcoming(engine) -> str:
         if upcoming.empty:
             continue
         model = fit_as_of(ml, now, season, params)
-        rows += [_prediction_row(r.match_id, version, "live", model.predict(r.home_id, r.away_id), now, keep_grid=True)
+        rows += [_prediction_row(r.match_id, version, "live",
+                                 model.predict(r.home_id, r.away_id, cal, elo_diff.get(r.match_id, 0.0)), now,
+                                 keep_grid=True)
                  for r in upcoming.itertuples(index=False)]
     with engine.begin() as conn:  # only matches not yet kicked off are (re)written
         db.upsert(conn, db.predictions, rows, ["match_id", "model_version", "source"])
@@ -130,39 +140,61 @@ def retrain(engine, tune: bool = False) -> str:
     current = config.current_season()
     version = f"{MODEL_FAMILY}-{config.now_utc():%Y%m%d}"
 
-    all_preds, per_league, epl_extra = [], {}, {}
+    # 1. Walk-forward goals-model predictions. Two warm-up seasons per league come first: they only train the
+    #    calibration layer and are never scored or stored.
+    raw, scored_seasons = [], {}
     for lg in config.active_leagues():
         ml = m[m.league == lg.code]
-        seasons = [s for s in range(lg.backtest_from, current + 1) if (ml.season == s).any()]
-        compare_ft = lg.code == config.TUNE_LEAGUE
-        preds = backtest.walk_forward(ml, seasons, params, compare_ft=compare_ft)
+        scored = [s for s in range(lg.backtest_from, current + 1) if (ml.season == s).any()]
+        warmup = [s for s in range(lg.backtest_from - calibrate.WARMUP_SEASONS, lg.backtest_from)
+                  if (ml.season == s).any()]
+        preds = backtest.walk_forward(ml, warmup + scored, params, compare_ft=lg.code == config.TUNE_LEAGUE)
         if preds.empty:
             continue
-        all_preds.append(preds.drop(columns=["ft_direct"], errors="ignore"))
-        lg_odds = odds[odds.match_id.isin(preds.match_id)]
-        s1, s2 = backtest.score(preds, ml, lg_odds, "1x2"), backtest.score(preds, ml, lg_odds, "ou25")
+        raw.append(preds.assign(league=lg.code))
+        scored_seasons[lg.code] = set(scored)
+        log.info("backtest %s: %d predictions (%d warm-up seasons)", lg.code, len(preds), len(warmup))
+
+    # 2. Elo calibration, season by season, each season fitted only on matches before it.
+    ratings, _ = elo.compute(m)
+    preds = (pd.concat(raw, ignore_index=True)
+             .merge(m[["match_id", "season", "kickoff", "ft_home", "ft_away"]], on="match_id")
+             .merge(ratings, on="match_id"))
+    preds["elo_diff"] = preds.elo_home - preds.elo_away
+    preds["y"] = np.where(preds.ft_home > preds.ft_away, 0, np.where(preds.ft_home == preds.ft_away, 1, 2))
+    preds, live_cal, used = calibrate.backtest(preds)
+    preds = preds[[s in scored_seasons[lg] for lg, s in zip(preds.league, preds.season)]].reset_index(drop=True)
+    extra = ["league", "season", "kickoff", "ft_home", "ft_away", "elo_home", "elo_away", "elo_diff", "y"]
+
+    # 3. Score: per league, per season, overall.
+    per_league, epl_extra = {}, {}
+    for lg in config.active_leagues():
+        lp = preds[preds.league == lg.code]
+        if lp.empty:
+            continue
+        ml, sc = m[m.league == lg.code], lp.drop(columns=extra)
+        lg_odds = odds[odds.match_id.isin(lp.match_id)]
+        s1, s2 = backtest.score(sc, ml, lg_odds, "1x2"), backtest.score(sc, ml, lg_odds, "ou25")
         seasons_out = []
-        for season in seasons:
-            sub = preds[preds.match_id.str.contains(f"-{config.season_label(season)}-", regex=False)]
-            s = backtest.score(sub, ml, lg_odds, "1x2")
+        for season in sorted(scored_seasons[lg.code]):
+            s = backtest.score(sc[(lp.season == season).to_numpy()], ml, lg_odds, "1x2")
             if s:
                 seasons_out.append({"season": config.season_label(season), "n": s["model"]["n"],
                                     "model_log_loss": round(s["model"]["log_loss"], 4),
                                     "bookmaker_log_loss": round(s["bookmaker"]["log_loss"], 4) if "bookmaker" in s else None})
         per_league[lg.code] = {"name": lg.name, "country": lg.country, "1x2": _summary(s1) if s1 else None,
                                "ou25": _summary(s2) if s2 else None, "seasons": seasons_out}
-        if compare_ft:
-            fin = preds.merge(ml[["match_id", "ft_home", "ft_away"]], on="match_id").dropna(subset=["ft_home"])
-            y = np.where(fin.ft_home > fin.ft_away, 0, np.where(fin.ft_home == fin.ft_away, 1, 2))
-            epl_extra = {"per_season_1x2": seasons_out,
-                         "ft_direct_1x2_log_loss": round(metrics.log_loss(np.array(fin.ft_direct.tolist()), y), 4)}
-        log.info("backtest %s: %d predictions", lg.code, len(preds))
+        if lg.code == config.TUNE_LEAGUE and "ft_direct" in lp:
+            epl_extra = {"per_season_1x2": seasons_out, "ft_direct_1x2_log_loss": round(
+                metrics.log_loss(np.array(lp.ft_direct.tolist()), lp.y.to_numpy()), 4)}
 
-    preds = pd.concat(all_preds, ignore_index=True)
-    overall = {k: _summary(s) for k in markets.SCORED_MARKETS if (s := backtest.score(preds, m, odds, k))}
-    metrics_json = {"markets": overall, "leagues": per_league, **epl_extra, "tuning_top5": (tuning or [])[:5]}
+    scoring = preds.drop(columns=extra + ["ft_direct"], errors="ignore")
+    overall = {k: _summary(s) for k in markets.SCORED_MARKETS if (s := backtest.score(scoring, m, odds, k))}
+    metrics_json = {"markets": overall, "leagues": per_league, **epl_extra, "tuning_top5": (tuning or [])[:5],
+                    "calibration": {"live": live_cal.to_dict(),
+                                    "by_season": {str(k): v.to_dict() for k, v in sorted(used.items())}}}
     rows = [_prediction_row(r.match_id, version, "backtest", r._asdict(), r.cutoff, keep_grid=False)
-            for r in preds.itertuples(index=False)]
+            for r in scoring.itertuples(index=False)]
 
     with engine.begin() as conn:
         conn.execute(delete(db.predictions).where(db.predictions.c.source == "backtest"))  # one backtest at a time
@@ -172,7 +204,8 @@ def retrain(engine, tune: bool = False) -> str:
             "model_version": version, "trained_at": config.now_utc(),
             "train_seasons": f"each league from its first loaded season (Premier League from "
                              f"{config.season_label(config.TRAIN_FIRST_SEASON)}), rolling {params.window_days}-day window",
-            "params_json": params.to_dict(), "metrics_json": _jsonable(metrics_json), "is_production": True}],
+            "params_json": {**params.to_dict(), "calibration": live_cal.to_dict()},
+            "metrics_json": _jsonable(metrics_json), "is_production": True}],
             ["model_version"])
     one = overall["1x2"]
     return (f"{version}: {len(rows)} walk-forward predictions in {len(per_league)} leagues; 1X2 log loss "

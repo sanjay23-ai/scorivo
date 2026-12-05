@@ -163,7 +163,14 @@ export type ModelCard = {
   model_version: string;
   trained_at: string;
   train_seasons: string;
-  params: { xi: number; l2: number; promoted_shift: number; window_days: number };
+  params: {
+    xi: number;
+    l2: number;
+    promoted_shift: number;
+    window_days: number;
+    sot_weight?: number; // share of each "goal" count taken from shots on target
+    calibration?: { scale: number; bias: number[]; weight: number[]; n: number }; // Elo layer; n = 0 means off
+  };
   metrics: {
     markets: Record<string, { label: string; model: Summary; bookmaker?: Summary; roi?: TrackRecord["roi"] }>;
     leagues: Record<string, LeagueBacktest>;

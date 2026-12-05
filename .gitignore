@@ -17,3 +17,6 @@ web/next-env.d.ts
 
 # Private planning documents
 *.docx
+
+# Research experiment outputs (pickles, reproducible from pipeline/research)
+pipeline/research/out/

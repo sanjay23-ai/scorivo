@@ -41,7 +41,7 @@ def walk_forward(m: pd.DataFrame, seasons, p: Params, include_scheduled: bool = 
     return pd.DataFrame(rows)
 
 
-TUNE_GRID = {"xi": [0.0019, 0.0025, 0.003], "l2": [0.4, 0.8, 1.5], "promoted_shift": [0.1, 0.2, 0.3]}
+TUNE_GRID = {"xi": [0.003, 0.004, 0.005], "l2": [0.4, 0.8, 1.5], "promoted_shift": [0.05, 0.1, 0.2]}
 
 
 def tune(m: pd.DataFrame, seasons, grid: dict = TUNE_GRID) -> tuple[Params, list[dict]]:

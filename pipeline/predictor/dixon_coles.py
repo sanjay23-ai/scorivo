@@ -44,10 +44,15 @@ def _tau_terms(x, y, lam, mu, rho):
     return np.maximum(t, 1e-9), m00, m01, m10, m11
 
 
-def fit(hi, ai, x, y, w, n_teams, prior_att, prior_def, l2, init=None) -> np.ndarray:
-    """Weighted maximum likelihood with an L2 penalty pulling attack/defence towards their priors."""
+def fit(hi, ai, x, y, w, n_teams, prior_att, prior_def, l2, init=None, goals=None) -> np.ndarray:
+    """Weighted maximum likelihood with an L2 penalty pulling attack/defence towards their priors.
+
+    x, y may be non-integer targets (goals blended with shots on target); `goals` = the real (home, away) goals, which
+    the low-score correction needs. Without it, x and y are the goals.
+    """
     hi, ai = np.asarray(hi), np.asarray(ai)
     x, y, w = (np.asarray(v, dtype=float) for v in (x, y, w))
+    xm, ym = (x, y) if goals is None else (np.asarray(v, dtype=float) for v in goals)
 
     def nll(theta):
         c, h, rho = theta[:3]
@@ -55,7 +60,7 @@ def fit(hi, ai, x, y, w, n_teams, prior_att, prior_def, l2, init=None) -> np.nda
         eh = c + h + att[hi] + dfn[ai]
         ea = c + att[ai] + dfn[hi]
         lam, mu = np.exp(eh), np.exp(ea)
-        t, m00, m01, m10, m11 = _tau_terms(x, y, lam, mu, rho)
+        t, m00, m01, m10, m11 = _tau_terms(xm, ym, lam, mu, rho)
         ll = x * eh - lam + y * ea - mu + np.log(t)
         ra, rd = att - prior_att, dfn - prior_def
         value = -np.sum(w * ll) + l2 * (ra @ ra + rd @ rd)

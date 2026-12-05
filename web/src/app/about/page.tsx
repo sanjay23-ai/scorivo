@@ -14,6 +14,8 @@ export default async function AboutPage() {
   const [card, health] = await Promise.all([api.model(), api.health()]);
   const m = card.metrics.markets;
   const halfLifeDays = Math.round(Math.log(2) / card.params.xi);
+  const shotsShare = Math.round((card.params.sot_weight ?? 0) * 100);
+  const calibrated = (card.params.calibration?.n ?? 0) > 0;
   const leagues = Object.entries(card.metrics.leagues);
   const refresh = health.jobs.refresh;
   const sched = health.scheduler;
@@ -35,14 +37,23 @@ export default async function AboutPage() {
 
       <Section id="how" title="How it works">
         <ol className="flex max-w-prose list-decimal flex-col gap-5 pl-10">
-          <li>For each team the model estimates an attacking and a defensive strength, plus a home advantage, from past results
-            in its own league. Recent matches count more: a result loses half its weight every {halfLifeDays} days.</li>
+          <li>For each team the model estimates an attacking and a defensive strength, plus a home advantage, from past matches
+            in its own league.{" "}
+            {shotsShare > 0
+              ? `It counts ${100 - shotsShare}% goals and ${shotsShare}% shots on target (converted to goals at the league's own rate), because shots are a steadier sign of strength than goals. `
+              : ""}
+            Recent matches count more: a result loses half its weight every {halfLifeDays} days.</li>
           <li>It does this separately for the first and second half, because goals are not spread evenly across a match.</li>
           <li>Those strengths give expected goals for each side in each half. A Dixon-Coles correction adjusts the chances of
             0-0, 1-0, 0-1 and 1-1, which a plain Poisson model gets wrong.</li>
           <li>The two half grids combine into one full-time scoreline grid. Every market (result, total goals, both teams to
             score, half goals) is summed from it, so the numbers can never contradict each other.</li>
           <li>Newly promoted teams start from a below-average prior until their own results build up.</li>
+          {calibrated && (
+            <li>A last step corrects the match-result chances with each team&apos;s Elo rating, which remembers more than
+              the goals model&apos;s three years, and tones down the goals model&apos;s slight overconfidence. It is learned
+              only from earlier predictions, and the scoreline grid is rescaled to match it, so the markets still agree.</li>
+          )}
         </ol>
       </Section>
 
@@ -66,8 +77,10 @@ export default async function AboutPage() {
           <li>Kick-off times and rounds from fixturedownload.com where it has the league; other leagues show matches once
             they are listed, usually a few days ahead.</li>
           <li>Bookmaker prices are only a benchmark. They never go into the model, so the comparison stays fair.</li>
-          <li>Hyperparameters were tuned once, on Premier League 2017/18–2019/20, then frozen for every league and season
-            scored after.</li>
+          <li>Settings were tuned on the two seasons before each league&apos;s scored seasons (Premier League
+            2017/18–2019/20), then frozen for every season scored after.{" "}
+            <a className="underline underline-offset-4 hover:text-text-accent"
+               href="https://github.com/sanjay23-ai/scorivo/blob/main/pipeline/research/README.md">Research notes</a>.</li>
         </ul>
       </Section>
 

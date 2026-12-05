@@ -85,9 +85,14 @@ new account gets one welcome email (see DEPLOY.md step 7).
 ## How it predicts
 
 1. For each league, Dixon-Coles models are fitted separately to **1st-half** and **2nd-half** goals, with exponential time
-   decay (half-life ≈ 9 months), ridge shrinkage and a weaker prior for promoted teams.
+   decay (half-life ≈ 6 months), ridge shrinkage and a weaker prior for promoted teams. Each team's "goals" are half
+   real goals, half **shots on target** converted to goals at the league's own rate: shots are a steadier sign of
+   strength than goals.
 2. Each half gives a scoreline grid; their convolution is the full-time grid.
-3. Every market is summed from those grids, so the numbers always agree: 1X2, total goals O/U 1.5/2.5/3.5, 1st- and
+3. An **Elo calibration layer** corrects the match-result chances: on its own the goals model was slightly
+   overconfident, and Elo remembers more than its three-year window. The layer is fitted only on earlier walk-forward
+   predictions, and the full-time grid is rescaled to agree with it.
+4. Every market is summed from those grids, so the numbers always agree: 1X2, total goals O/U 1.5/2.5/3.5, 1st- and
    2nd-half goals O/U 0.5/1.5, BTTS, top scorelines and a 7×7 heatmap.
 
 No prediction ever sees its own match or anything after it: fits use only matches that kicked off before the cutoff, and
@@ -108,35 +113,39 @@ kick-off stays blank.
 - **Price** = average bookmaker price (match result, over/under 2.5) or, where there is none, an estimate: the fair price
   less the median bookmaker margin in our data (6.5%).
 
-Daily backtest, 2023/24 to 2 Dec 2026, walk-forward predictions and real average prices only:
+Daily backtest, 2023/24 to 3 Dec 2026, walk-forward predictions and real average prices only:
 
-| Setting | Accas | Expected to land | Landed | Bookmaker expected | Return |
+| Setting (model + bookmaker, shipped) | Accas | Expected to land | Landed | Bookmaker expected | Return |
 |---|---|---|---|---|---|
-| Target odds 10, model only | 510 | 19.7% | 6.9% | 7.2% | −28% |
-| Target odds 10, model + bookmaker (shipped) | 418 | 10.9% | 6.7% | 7.0% | −31% |
-| 4 most likely legs, model only | 724 | 32.0% | 23.6% | 22.2% | −20% |
-| 4 most likely legs, model + bookmaker (shipped) | 691 | 30.0% | 30.1% | 27.9% | −18% |
+| Target odds 10 | 401 | 9.4% | 7.7% | 6.8% | −21% |
+| 4 most likely legs | 679 | 30.1% | 32.6% | 28.9% | −15% |
+
+With the previous, goals-only model the same settings returned −31% and −18%. Using the model's chance alone, without
+the bookmaker average, overrated the legs it picked (target odds 10: 19.7% expected, 6.9% landed).
 
 Every setting tested lost money: the margin is charged on every leg. The builder shows this check, for the user's own
 settings, under every acca.
 
 ## Backtest results (walk-forward, to 3 Dec 2026)
 
-27,156 predictions in 22 leagues (Premier League from 2020/21, the others from 2023/24).
+27,157 predictions in 22 leagues (Premier League from 2020/21, the others from 2023/24).
 
-| Market | Model log loss | Bookmaker (avg closing) |
-|---|---|---|
-| Match result (1X2), all leagues | 1.018 | 0.994 |
-| Match result (1X2), Premier League | 0.986 | 0.966 |
-| Over/Under 2.5, Premier League | 0.686 | 0.676 |
+| Market | Model log loss | Previous model | Bookmaker (avg closing) |
+|---|---|---|---|
+| Match result (1X2), all leagues | 1.011 | 1.018 | 0.994 |
+| Match result (1X2), Premier League | 0.981 | 0.986 | 0.966 |
+| Over/Under 2.5, Premier League | 0.681 | 0.686 | 0.676 |
 
-- The bookmaker is ahead in every league, by 0.016 (Scottish Premiership, National League) to 0.041 (Scottish League One).
+- Shots on target and the Elo layer closed about 29% of the gap to the bookmakers on match results, and every other
+  market improved too (all leagues: O/U 2.5 0.690 → 0.684, BTTS 0.692 → 0.688).
+- The bookmaker is still ahead in every league, by 0.009 (2. Bundesliga) to 0.026 (Süper Lig).
 - Calibration is close to the diagonal for home, draw and away.
-- Premier League 2026/27 so far: model 1.023 v bookmaker 1.022.
-- Simulated value betting at average closing prices loses money (−6.5% on Premier League 1X2). This is a baseline, not an edge.
+- Premier League 2026/27 so far: model 1.023 v bookmaker 1.025 (130 matches, too few to call).
+- Simulated value betting at average closing prices loses money (−5% on Premier League 1X2). This is a baseline, not an edge.
 
-Hyperparameters were tuned on Premier League 2017/18–2019/20 only. **PRD target not met yet:** 1X2 must get within 0.01
-of the bookmaker. That is the job of the Week 3–4 ensemble.
+Settings were chosen on the two seasons before each league's scored seasons, never on the seasons above. Research,
+sources and every experiment: [pipeline/research/README.md](pipeline/research/README.md). **PRD target not met yet:**
+1X2 must get within 0.01 of the bookmaker; the gap is now 0.017.
 
 ## Data sources
 

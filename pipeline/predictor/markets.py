@@ -1,4 +1,4 @@
-"""Every market comes from the two half grids, so the numbers always agree with each other."""
+"""Every market comes from the two half grids (and the full-time grid they make), so the numbers always agree."""
 import numpy as np
 from scipy.signal import convolve2d
 
@@ -19,8 +19,31 @@ def _half(grid: np.ndarray) -> dict:
     }
 
 
-def derive(h1: np.ndarray, h2: np.ndarray) -> dict:
+def outcome_probs(ft: np.ndarray) -> np.ndarray:
+    """(home win, draw, away win) from a full-time grid."""
+    i, j = np.indices(ft.shape)
+    return np.array([ft[i > j].sum(), ft[i == j].sum(), ft[i < j].sum()])
+
+
+def rescale(ft: np.ndarray, outcome) -> np.ndarray:
+    """Scale the home-win, draw and away-win regions of a grid so they sum to `outcome` (the calibrated 1X2).
+    Within each region the scorelines keep their relative chances."""
+    i, j = np.indices(ft.shape)
+    regions = (i > j, i == j, i < j)
+    have = outcome_probs(ft)
+    out = ft.copy()
+    for region, now, want in zip(regions, have, outcome):
+        if now > 0:
+            out[region] *= want / now
+    return out / out.sum()
+
+
+def derive(h1: np.ndarray, h2: np.ndarray, outcome=None) -> dict:
+    """All markets. With `outcome` (the calibrated home/draw/away chances) the full-time grid is rescaled to match it
+    first, so result, goals, both-teams-to-score and scorelines still sum from one grid; half markets use the halves."""
     ft = full_time_grid(h1, h2)
+    if outcome is not None:
+        ft = rescale(ft, outcome)
     i, j = np.indices(ft.shape)
     tot = i + j
     flat = np.argsort(ft, axis=None)[::-1][:5]
